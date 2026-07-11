@@ -349,6 +349,12 @@
     display: flex; flex-direction: column; gap: 10px;
     margin: 8px 0 12px;
   }
+  /* Fade the bottom edge only while more content is scrollable below, so the
+     list under the pinned close button reads as "scroll for more", not "end". */
+  .shop-list.more-below {
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 24px), transparent);
+            mask-image: linear-gradient(to bottom, #000 calc(100% - 24px), transparent);
+  }
   .shop-item {
     display: flex; align-items: center; gap: 12px;
     background: rgba(255,255,255,.14);
@@ -2194,6 +2200,19 @@
   applyShopVisibility();
   applyTheme(state.activeTheme);
   spawnBubbles();
+
+  // Scroll-for-more cue on modal lists (only while actually scrollable).
+  (() => {
+    const hint = el => el && el.classList.toggle(
+      "more-below", el.scrollHeight - el.scrollTop - el.clientHeight > 6);
+    document.querySelectorAll(".shop-list").forEach(el =>
+      el.addEventListener("scroll", () => hint(el), { passive: true }));
+    document.querySelectorAll('[id$="Modal"]').forEach(m =>
+      new MutationObserver(() => {
+        if (m.classList.contains("open"))
+          requestAnimationFrame(() => m.querySelectorAll(".shop-list").forEach(hint));
+      }).observe(m, { attributes: true, attributeFilter: ["class"] }));
+  })();
 })();
 </script>
 </body>
