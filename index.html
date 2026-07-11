@@ -440,6 +440,17 @@
   }
   #wheelBtn.available .badge { display: block; }
 
+  /* Corner buttons only on the start screen; every other screen has its own
+     bottom action bar and the fixed corners would overlap it. !important beats
+     the inline display set by the shop on/off setting. */
+  body[data-screen="map"]      #shopBtn, body[data-screen="map"]      #wheelBtn,
+  body[data-screen="quiz"]     #shopBtn, body[data-screen="quiz"]     #wheelBtn,
+  body[data-screen="done"]     #shopBtn, body[data-screen="done"]     #wheelBtn,
+  body[data-screen="arena"]    #shopBtn, body[data-screen="arena"]    #wheelBtn,
+  body[data-screen="arenaDone"] #shopBtn, body[data-screen="arenaDone"] #wheelBtn {
+    display: none !important;
+  }
+
   #wheelModal {
     position: fixed; inset: 0;
     background: rgba(4,41,58,.55);
@@ -912,6 +923,7 @@
   function show(name) {
     Object.values(screens).forEach(s => s.classList.remove("active"));
     screens[name].classList.add("active");
+    document.body.dataset.screen = name;
     const hb = document.getElementById("hintBtn");
     if (hb) hb.style.display = name === "quiz" ? "flex" : "none";
   }
