@@ -1,0 +1,13 @@
+{
+  "name": "hide-and-seek",
+  "version": "0.1.0",
+  "description": "Online-Multiplayer Hide & Seek — ein Zoowärter jagt bis zu 15 versteckte Tiere.",
+  "type": "commonjs",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

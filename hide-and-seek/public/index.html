@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Hide & Seek 🦁</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>" />
+<script src="three.min.js"></script>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden;
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    color: #fff; user-select: none; background: #12202b; touch-action: none;
+  }
+  #game { position: fixed; inset: 0; display: block; }
+
+  /* ---------------- HUD ---------------- */
+  #hud {
+    position: fixed; top: 0; left: 0; right: 0;
+    display: none; justify-content: space-between; align-items: flex-start;
+    padding: 10px 12px; gap: 8px; z-index: 20; pointer-events: none;
+  }
+  #hud.show { display: flex; }
+  .pill {
+    background: rgba(8,20,28,.6); backdrop-filter: blur(6px);
+    border: 1px solid rgba(255,255,255,.18); border-radius: 999px;
+    padding: 7px 13px; font-weight: 800; font-size: 15px; white-space: nowrap;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .pill.role-seeker { background: rgba(180,40,40,.55); }
+  .pill.role-hider  { background: rgba(40,120,70,.55); }
+  #hudRight { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+  #timeLeft { color: #ffd60a; }
+  #coinsHud { color: #ffd60a; }
+
+  /* Große Zwischen-Banner (Versteckt euch! / Zeit) */
+  #banner {
+    position: fixed; top: 76px; left: 50%; transform: translateX(-50%);
+    z-index: 21; display: none; text-align: center;
+    background: rgba(8,20,28,.7); border: 1px solid rgba(255,255,255,.2);
+    border-radius: 16px; padding: 10px 22px; pointer-events: none;
+    box-shadow: 0 10px 30px rgba(0,0,0,.4);
+  }
+  #banner.show { display: block; animation: pop .3s ease; }
+  #banner .big { font-size: 30px; font-weight: 900; }
+  #banner .small { font-size: 13px; opacity: .85; }
+  @keyframes pop { from { opacity:0; transform: translateX(-50%) scale(.9); } to { opacity:1; transform: translateX(-50%) scale(1); } }
+
+  /* Toast (gefangen!) */
+  #toasts { position: fixed; bottom: 96px; left: 50%; transform: translateX(-50%); z-index: 25; display: flex; flex-direction: column; gap: 6px; align-items: center; pointer-events: none; }
+  .toast { background: rgba(8,20,28,.8); border: 1px solid rgba(255,255,255,.2); border-radius: 12px; padding: 7px 14px; font-weight: 700; font-size: 14px; animation: fade 3s forwards; }
+  @keyframes fade { 0%{opacity:0;transform:translateY(8px)} 10%{opacity:1;transform:none} 80%{opacity:1} 100%{opacity:0} }
+
+  /* ---------------- Mobile-Steuerung ---------------- */
+  #shootBtn {
+    position: fixed; right: 24px; bottom: 30px; z-index: 22; display: none;
+    width: 84px; height: 84px; border-radius: 50%; border: 3px solid rgba(255,255,255,.5);
+    background: radial-gradient(circle at 35% 30%, #ff7a7a, #c0272d);
+    color: #fff; font-size: 34px; box-shadow: 0 8px 22px rgba(0,0,0,.45);
+  }
+  #shootBtn:active { transform: scale(.94); }
+  #shootBtn.show { display: block; }
+
+  /* ---------------- Overlays ---------------- */
+  #overlay {
+    position: fixed; inset: 0; z-index: 40;
+    display: flex; align-items: center; justify-content: center; padding: 18px;
+    background: radial-gradient(circle at 50% 30%, rgba(30,60,80,.55), rgba(8,16,22,.85));
+  }
+  #overlay.hide { display: none; }
+  .panel {
+    width: 100%; max-width: 420px; max-height: 88vh; overflow-y: auto;
+    background: rgba(16,32,42,.92); border: 1px solid rgba(255,255,255,.18);
+    border-radius: 24px; padding: 24px; box-shadow: 0 24px 60px rgba(0,0,0,.5);
+  }
+  .panel h1 { margin: 0 0 4px; font-size: 30px; }
+  .panel h2 { margin: 0 0 10px; font-size: 22px; }
+  .panel .sub { opacity: .85; font-size: 14px; margin: 0 0 16px; line-height: 1.5; }
+  input[type=text] {
+    width: 100%; padding: 14px 16px; font-size: 17px; border-radius: 14px;
+    border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.1);
+    color: #fff; margin-bottom: 14px; font-family: inherit;
+  }
+  input[type=text]::placeholder { color: rgba(255,255,255,.5); }
+  button {
+    font-family: inherit; cursor: pointer; border: none; border-radius: 14px;
+    font-weight: 800; transition: transform .08s, filter .15s;
+  }
+  button:active { transform: scale(.96); }
+  button:disabled { filter: grayscale(.7) brightness(.7); cursor: not-allowed; }
+  .btn-primary {
+    width: 100%; padding: 16px; font-size: 18px; color: #10202a;
+    background: linear-gradient(180deg, #ffd60a, #f5a300);
+    box-shadow: 0 6px 0 #c98800;
+  }
+  .btn-primary:active { box-shadow: 0 2px 0 #c98800; transform: translateY(3px); }
+  .btn-ghost {
+    width: 100%; padding: 12px; font-size: 15px; color: #fff; margin-top: 10px;
+    background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.3);
+  }
+
+  .plist { display: flex; flex-direction: column; gap: 8px; margin: 4px 0 16px; }
+  .prow {
+    display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+    background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.15);
+    border-radius: 12px; font-weight: 700;
+  }
+  .prow .tag { margin-left: auto; font-size: 12px; opacity: .8; }
+  .prow .tag.host { color: #ffd60a; }
+
+  .maps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 6px 0 8px; }
+  .mapcard {
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    padding: 16px 6px; border-radius: 16px; color: #fff; font-weight: 800;
+    background: rgba(255,255,255,.1); border: 2px solid rgba(255,255,255,.2);
+  }
+  .mapcard .emoji { font-size: 40px; }
+  .mapcard .votes { font-size: 13px; color: #ffd60a; min-height: 16px; }
+  .mapcard.chosen { border-color: #ffd60a; background: rgba(255,214,10,.18); }
+  .countdown { text-align: center; font-size: 26px; font-weight: 900; color: #ffd60a; margin: 8px 0; }
+
+  .survline { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: rgba(255,255,255,.08); border-radius: 10px; margin-bottom: 6px; font-weight: 700; }
+  .reward { color: #ffd60a; font-weight: 900; font-size: 20px; text-align: center; margin: 10px 0; }
+  .hint { font-size: 13px; opacity: .8; line-height: 1.5; margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.15); }
+  .kbd { background: rgba(255,255,255,.15); border-radius: 6px; padding: 1px 6px; font-weight: 800; }
+</style>
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <!-- HUD -->
+  <div id="hud">
+    <div id="hudLeft">
+      <div class="pill" id="rolePill">🎭 —</div>
+    </div>
+    <div id="hudRight">
+      <div class="pill" id="timePill">⏱️ <span id="timeLeft">—</span></div>
+      <div class="pill" id="alivePill">🐾 <span id="aliveCount">0</span></div>
+      <div class="pill" id="coinsPill">🪙 <span id="coinsHud">0</span></div>
+    </div>
+  </div>
+
+  <div id="banner"><div class="big" id="bannerBig"></div><div class="small" id="bannerSmall"></div></div>
+  <div id="toasts"></div>
+  <button id="shootBtn">🔫</button>
+
+  <!-- Overlays -->
+  <div id="overlay">
+    <!-- JOIN -->
+    <div class="panel" id="joinPanel">
+      <h1>🦁 Hide &amp; Seek</h1>
+      <p class="sub">Ein <b>Zoowärter</b> jagt bis zu <b>15 Tiere</b>. Versteck dich, überlebe 10 Minuten und kassiere <b>10 🪙</b>!</p>
+      <input type="text" id="nameInput" maxlength="16" placeholder="Dein Name" />
+      <button class="btn-primary" id="joinBtn">Beitreten</button>
+      <div class="hint">Allein? Kein Problem — fehlende Plätze füllen <b>Bots 🤖</b>. Mit Freunden: Seite in mehreren Tabs oder auf mehreren Geräten öffnen.</div>
+    </div>
+
+    <!-- LOBBY -->
+    <div class="panel" id="lobbyPanel" style="display:none">
+      <h2>🏠 Lobby</h2>
+      <p class="sub" id="lobbySub">Warte auf Mitspieler …</p>
+      <div class="plist" id="lobbyList"></div>
+      <button class="btn-primary" id="startBtn">Runde starten</button>
+      <div class="hint">Der <b>Host</b> (👑) startet. Danach wird über die Map abgestimmt. Fehlende Plätze füllen <b>Bots 🤖</b> auf.</div>
+    </div>
+
+    <!-- VOTING -->
+    <div class="panel" id="votePanel" style="display:none">
+      <h2>🗳️ Map-Abstimmung</h2>
+      <div class="countdown" id="voteCountdown">15</div>
+      <div class="maps" id="mapCards"></div>
+      <p class="sub" style="margin-top:12px">Tippe auf eine Map. Die meistgewählte wird gespielt.</p>
+    </div>
+
+    <!-- RESULTS -->
+    <div class="panel" id="resultPanel" style="display:none">
+      <h2 id="resultTitle">Runde vorbei</h2>
+      <div class="reward" id="resultReward"></div>
+      <p class="sub" id="resultSub"></p>
+      <div id="survivorList"></div>
+      <p class="sub" style="text-align:center;margin-top:14px">Nächste Lobby in <b id="resultCountdown">8</b>s …</p>
+    </div>
+  </div>
+
+<script>
+"use strict";
+(() => {
+  // ------------------------------------------------- Verbindung / Identität
+  const pid = (() => {
+    let v = localStorage.getItem("hs.pid");
+    if (!v) { v = "p" + Math.random().toString(36).slice(2, 11) + Date.now().toString(36); localStorage.setItem("hs.pid", v); }
+    return v;
+  })();
+  const savedName = localStorage.getItem("hs.name") || "";
+
+  const $ = (s) => document.querySelector(s);
+  const canvas = $("#game");
+
+  let ws = null, myId = null, isHost = false;
+  let state = null;      // letzte state-Nachricht
+  let world = null;      // Map-Daten aus "round"
+  let joined = false;
+  const shots = [];      // { x1,y1,x2,y2,hit, t }
+  const entities = new Map(); // id -> { x,y,tx,ty,angle,role,animal,alive,name }
+
+  function connect() {
+    const proto = location.protocol === "https:" ? "wss" : "ws";
+    ws = new WebSocket(`${proto}://${location.host}`);
+    ws.onopen = () => { /* wartet auf Beitreten-Klick */ };
+    ws.onmessage = (ev) => onMessage(JSON.parse(ev.data));
+    ws.onclose = () => {
+      showOverlay("join");
+      $("#joinPanel").querySelector(".sub").innerHTML = "⚠️ Verbindung getrennt. Lade die Seite neu.";
+    };
+  }
+  function sendMsg(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
+
+  // ------------------------------------------------- Nachrichten
+  function onMessage(m) {
+    switch (m.type) {
+      case "welcome": myId = m.id; isHost = m.host; break;
+      case "round": onRound(m); break;
+      case "state": onState(m); break;
+      case "shot":
+        shots.push({ x1: m.x1, y1: m.y1, x2: m.x2, y2: m.y2, hit: m.hit, t: performance.now() });
+        break;
+      case "caught": toast(`${m.animal || "🐾"} ${m.name} wurde erwischt!`); break;
+    }
+  }
+
+  function onRound(m) {
+    world = m.map;
+    entities.clear();
+    if (T) clearShots3D();
+    shots.length = 0;
+    buildWorld3D(world);
+    hideAllPanels();
+    showOverlay(null);
+    myRole = m.role;
+  }
+
+  let myRole = null, prevPhase = null;
+  function onState(m) {
+    state = m;
+    isHost = m.you.host;
+    myRole = m.you.role;
+
+    // Entities aktualisieren (Zielpositionen fürs Interpolieren)
+    const seen = new Set();
+    for (const p of m.players) {
+      seen.add(p.id);
+      let e = entities.get(p.id);
+      if (!e) { e = { id: p.id, x: p.x, y: p.y, tx: p.x, ty: p.y, angle: p.angle || 0 }; entities.set(p.id, e); }
+      if (p.x != null) { e.tx = p.x; e.ty = p.y; }
+      if (p.angle != null) e.angle = p.angle;
+      e.role = p.role; e.animal = p.animal; e.alive = p.alive; e.name = p.name; e.host = p.host;
+    }
+    for (const id of [...entities.keys()]) if (!seen.has(id)) entities.delete(id);
+
+    updateUI(m);
+    prevPhase = m.phase;
+  }
+
+  // ------------------------------------------------- UI / Overlays
+  const panels = { join: $("#joinPanel"), lobby: $("#lobbyPanel"), vote: $("#votePanel"), result: $("#resultPanel") };
+  function hideAllPanels() { for (const k in panels) panels[k].style.display = "none"; }
+  function showOverlay(which) {
+    const ov = $("#overlay");
+    if (which === null) { ov.classList.add("hide"); return; }
+    ov.classList.remove("hide");
+    hideAllPanels();
+    if (panels[which]) panels[which].style.display = "block";
+  }
+
+  function updateUI(m) {
+    // HUD
+    const inGame = m.phase === "playing";
+    $("#hud").classList.toggle("show", inGame);
+    if (inGame) {
+      const rp = $("#rolePill");
+      rp.className = "pill " + (m.you.role === "seeker" ? "role-seeker" : "role-hider");
+      if (m.you.role === "seeker") rp.textContent = "🧑‍🌾 Zoowärter";
+      else if (m.you.role === "hider") rp.textContent = (m.you.alive ? m.you.animal + " Tier" : "👻 Erwischt");
+      else rp.textContent = "👁️ Zuschauer";
+      $("#timeLeft").textContent = fmtTime(m.timeLeft);
+      $("#aliveCount").textContent = m.counts.hidersAlive + "/" + m.counts.hidersTotal;
+      $("#coinsHud").textContent = m.you.coins;
+      // Banner: Versteck-Phase
+      if (m.hideLeft > 0) {
+        showBanner(m.you.role === "seeker" ? "🔒 Warte …" : "🏃 Versteckt euch!", "Jagd startet in " + m.hideLeft + "s");
+      } else hideBanner();
+      // Schuss-Knopf nur für den Sucher
+      $("#shootBtn").classList.toggle("show", m.you.role === "seeker" && m.you.alive && isTouch);
+    } else {
+      $("#shootBtn").classList.remove("show");
+      hideBanner();
+    }
+
+    // Overlays je nach Phase
+    if (m.phase === "lobby") { renderLobby(m); showOverlay("lobby"); }
+    else if (m.phase === "voting") { renderVote(m); showOverlay("vote"); }
+    else if (m.phase === "results") { renderResult(m); showOverlay("result"); }
+    else if (m.phase === "playing") { showOverlay(null); }
+  }
+
+  function renderLobby(m) {
+    const wrap = $("#lobbyList"); wrap.innerHTML = "";
+    for (const p of m.players) {
+      const row = document.createElement("div"); row.className = "prow";
+      row.innerHTML = `<span>${p.id === m.you.id ? "🙂" : "🧑"}</span><span>${escapeHtml(p.name)}</span>` +
+        (p.host ? `<span class="tag host">👑 Host</span>` : `<span class="tag"></span>`);
+      wrap.appendChild(row);
+    }
+    const enough = m.counts.players >= m.minPlayers;
+    $("#lobbySub").textContent = m.counts.players > 1
+      ? `${m.counts.players} Spieler bereit.`
+      : `Bereit — allein mit Bots 🤖 oder auf weitere Spieler warten.`;
+    const btn = $("#startBtn");
+    if (m.you.host) { btn.style.display = "block"; btn.disabled = !enough; btn.textContent = enough ? "Runde starten 🤖" : `Warten …`; }
+    else { btn.style.display = "none"; }
+  }
+
+  function renderVote(m) {
+    $("#voteCountdown").textContent = m.voteLeft;
+    const wrap = $("#mapCards"); wrap.innerHTML = "";
+    for (const c of m.choices) {
+      const card = document.createElement("button");
+      card.className = "mapcard" + (m.yourVote === c.id ? " chosen" : "");
+      card.innerHTML = `<span class="emoji">${c.emoji}</span><span>${c.name}</span><span class="votes">${c.votes ? "★".repeat(Math.min(c.votes,9)) : ""}</span>`;
+      card.onclick = () => sendMsg({ type: "vote", map: c.id });
+      wrap.appendChild(card);
+    }
+  }
+
+  function renderResult(m) {
+    const r = m.results || { reason: "", survivors: [], seekerName: "" };
+    const titles = { time: "⏱️ Zeit abgelaufen!", caught: "🎯 Alle erwischt!", seeker_left: "🚪 Wärter weg!" };
+    $("#resultTitle").textContent = titles[r.reason] || "Runde vorbei";
+    $("#resultReward").textContent = m.yourReward > 0 ? `+${m.yourReward} 🪙 fürs Überleben!` : "";
+    const survN = r.survivors.length;
+    $("#resultSub").innerHTML = r.reason === "caught"
+      ? `Zoowärter <b>${escapeHtml(r.seekerName)}</b> hat alle Tiere gefangen. 😈`
+      : `<b>${survN}</b> Tier${survN === 1 ? "" : "e"} ${survN === 1 ? "hat" : "haben"} überlebt und bekommen je 10 🪙.`;
+    const wrap = $("#survivorList"); wrap.innerHTML = "";
+    for (const s of r.survivors) {
+      const el = document.createElement("div"); el.className = "survline";
+      el.innerHTML = `<span>${s.animal || "🐾"}</span><span>${escapeHtml(s.name)}</span><span style="margin-left:auto;color:#ffd60a">+10 🪙</span>`;
+      wrap.appendChild(el);
+    }
+    $("#resultCountdown").textContent = m.resultLeft;
+  }
+
+  // Banner / Toast
+  function showBanner(big, small) { $("#bannerBig").textContent = big; $("#bannerSmall").textContent = small; $("#banner").classList.add("show"); }
+  function hideBanner() { $("#banner").classList.remove("show"); }
+  function toast(text) {
+    const el = document.createElement("div"); el.className = "toast"; el.textContent = text;
+    $("#toasts").appendChild(el); setTimeout(() => el.remove(), 3000);
+  }
+
+  const fmtTime = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  const escapeHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  // ------------------------------------------------- Eingabe
+  const isTouch = ("ontouchstart" in window) || navigator.maxTouchPoints > 0;
+  const input = { ax: 0, ay: 0, angle: 0 };
+  const keys = {};
+  let mouseX = 0, mouseY = 0;
+
+  window.addEventListener("keydown", (e) => {
+    if (["w","a","s","d","arrowup","arrowdown","arrowleft","arrowright"," "].includes(e.key.toLowerCase())) e.preventDefault();
+    keys[e.key.toLowerCase()] = true;
+    if (e.key === " " && myRole === "seeker") sendMsg({ type: "shoot" });
+  });
+  window.addEventListener("keyup", (e) => { keys[e.key.toLowerCase()] = false; });
+
+  canvas.addEventListener("mousemove", (e) => { mouseX = e.clientX; mouseY = e.clientY; });
+  canvas.addEventListener("mousedown", (e) => { if (e.button === 0 && myRole === "seeker") sendMsg({ type: "shoot" }); });
+
+  // Touch-Joystick (linke Seite) + Aim in Laufrichtung; Schuss-Knopf rechts.
+  let joyId = null, joyBaseX = 0, joyBaseY = 0, joyVec = { x: 0, y: 0 };
+  canvas.addEventListener("pointerdown", (e) => {
+    if (e.pointerType !== "touch") return;
+    if (joyId === null) { joyId = e.pointerId; joyBaseX = e.clientX; joyBaseY = e.clientY; joyVec = { x: 0, y: 0 }; }
+  });
+  canvas.addEventListener("pointermove", (e) => {
+    if (e.pointerId !== joyId) return;
+    let dx = e.clientX - joyBaseX, dy = e.clientY - joyBaseY;
+    const max = 70, len = Math.hypot(dx, dy);
+    if (len > max) { dx = dx / len * max; dy = dy / len * max; }
+    joyVec = { x: dx / max, y: dy / max };
+  });
+  const endJoy = (e) => { if (e.pointerId === joyId) { joyId = null; joyVec = { x: 0, y: 0 }; } };
+  canvas.addEventListener("pointerup", endJoy);
+  canvas.addEventListener("pointercancel", endJoy);
+
+  const shootBtn = $("#shootBtn");
+  ["pointerdown"].forEach(ev => shootBtn.addEventListener(ev, (e) => { e.preventDefault(); if (myRole === "seeker") sendMsg({ type: "shoot" }); }));
+
+  // Eingabe in fester Rate senden
+  setInterval(() => {
+    if (!joined || state?.phase !== "playing") return;
+    if (isTouch && joyId !== null) {
+      input.ax = joyVec.x; input.ay = joyVec.y;
+      if (Math.hypot(joyVec.x, joyVec.y) > 0.15) input.angle = Math.atan2(joyVec.y, joyVec.x);
+    } else {
+      let ax = (keys["d"] || keys["arrowright"] ? 1 : 0) - (keys["a"] || keys["arrowleft"] ? 1 : 0);
+      let ay = (keys["s"] || keys["arrowdown"] ? 1 : 0) - (keys["w"] || keys["arrowup"] ? 1 : 0);
+      input.ax = ax; input.ay = ay;
+      // Zielrichtung: Sucher zielt mit der Maus (auf den Boden projiziert),
+      // Tiere schauen in Laufrichtung.
+      if (myRole === "seeker") input.angle = aimAngleFromMouse();
+      else if (ax || ay) input.angle = Math.atan2(ay, ax);
+    }
+    sendMsg({ type: "input", ax: input.ax, ay: input.ay, angle: input.angle });
+  }, 60);
+
+  // ------------------------------------------------- Beitreten
+  const nameInput = $("#nameInput");
+  nameInput.value = savedName;
+  function doJoin() {
+    const name = nameInput.value.trim() || "Spieler";
+    localStorage.setItem("hs.name", name);
+    sendMsg({ type: "hello", pid, name });
+    joined = true;
+  }
+  $("#joinBtn").onclick = doJoin;
+  nameInput.addEventListener("keydown", (e) => { if (e.key === "Enter") doJoin(); });
+  $("#startBtn").onclick = () => sendMsg({ type: "start" });
+
+  // ------------------------------------------------- 3D-Rendering (Three.js)
+  let T = null; // Three-Kontext
+
+  const hexOf = (s) => parseInt(s.replace("#", ""), 16);
+
+  function emojiTexture(emoji, size = 160) {
+    const c = document.createElement("canvas"); c.width = c.height = size;
+    const x = c.getContext("2d");
+    x.font = `${Math.floor(size * 0.78)}px serif`; x.textAlign = "center"; x.textBaseline = "middle";
+    x.fillText(emoji, size / 2, size / 2 + size * 0.04);
+    const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t;
+  }
+  function labelTexture(text) {
+    const fs = 44, pad = 10;
+    const meas = document.createElement("canvas").getContext("2d"); meas.font = `700 ${fs}px system-ui`;
+    const c = document.createElement("canvas");
+    c.width = Math.ceil(meas.measureText(text || " ").width) + pad * 2; c.height = fs + pad * 2;
+    const x = c.getContext("2d");
+    x.font = `700 ${fs}px system-ui`; x.textAlign = "center"; x.textBaseline = "middle";
+    x.lineWidth = 7; x.strokeStyle = "rgba(0,0,0,.6)"; x.strokeText(text || "", c.width / 2, c.height / 2);
+    x.fillStyle = "#fff"; x.fillText(text || "", c.width / 2, c.height / 2);
+    const t = new THREE.CanvasTexture(c); t.anisotropy = 4;
+    return { tex: t, aspect: c.width / c.height };
+  }
+
+  // Pyramidendach (5 Ecken) für ein Haus. Wird transparent, wenn jemand drin steht.
+  function roofMesh(w, h, color, rise = 66) {
+    const hw = w / 2, hh = h / 2;
+    const c = [[-hw, 0, -hh], [hw, 0, -hh], [hw, 0, hh], [-hw, 0, hh]];
+    const apex = [0, rise, 0];
+    const pos = [];
+    const tri = (a, b) => { pos.push(...c[a], ...c[b], ...apex); };
+    tri(1, 0); tri(2, 1); tri(3, 2); tri(0, 3);
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    geo.computeVertexNormals();
+    const mat = new THREE.MeshLambertMaterial({ color, transparent: true, side: THREE.DoubleSide });
+    return new THREE.Mesh(geo, mat);
+  }
+
+  function initThree() {
+    if (!window.THREE) return false;
+    try {
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x0e1c26);
+      const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 1, 9000);
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+      renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
+      renderer.setSize(innerWidth, innerHeight);
+      scene.add(new THREE.HemisphereLight(0xffffff, 0x38506a, 1.0));
+      const dir = new THREE.DirectionalLight(0xffffff, 0.6); dir.position.set(-0.4, 1, 0.35); scene.add(dir);
+      T = { scene, camera, renderer, mapGroup: null, players: new Map(), camPos: new THREE.Vector3(),
+            ray: new THREE.Raycaster(), plane: new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), aim: null };
+      return true;
+    } catch (e) { console.error("WebGL init fehlgeschlagen:", e); return false; }
+  }
+
+  function disposeGroup(grp) {
+    grp.traverse((o) => {
+      if (o.geometry) o.geometry.dispose();
+      if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { if (m.map) m.map.dispose(); m.dispose(); });
+    });
+  }
+
+  function buildWorld3D(w) {
+    if (!T) return;
+    if (T.mapGroup) { T.scene.remove(T.mapGroup); disposeGroup(T.mapGroup); }
+    for (const o of T.players.values()) { T.scene.remove(o.group); disposeGroup(o.group); }
+    T.players.clear();
+    clearShots3D();
+    T.scene.fog = new THREE.Fog(hexOf(w.theme.ground), 1000, 2400);
+
+    const g = new THREE.Group();
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(w.width, w.height), new THREE.MeshLambertMaterial({ color: hexOf(w.theme.ground) }));
+    ground.rotation.x = -Math.PI / 2; ground.position.set(w.width / 2, 0, w.height / 2); g.add(ground);
+
+    const size = Math.max(w.width, w.height);
+    const grid = new THREE.GridHelper(size, Math.round(size / 80), hexOf(w.theme.grid), hexOf(w.theme.grid));
+    grid.material.opacity = 0.22; grid.material.transparent = true;
+    grid.position.set(w.width / 2, 0.6, w.height / 2); g.add(grid);
+
+    const H = 96;
+    const wallMat = new THREE.MeshLambertMaterial({ color: hexOf(w.theme.wall) });
+    const topMat = new THREE.MeshLambertMaterial({ color: hexOf(w.theme.wallTop) });
+    for (const [x, y, ww, hh] of w.walls) {
+      const box = new THREE.Mesh(new THREE.BoxGeometry(ww, H, hh), wallMat);
+      box.position.set(x + ww / 2, H / 2, y + hh / 2); g.add(box);
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(ww - 6, 8, hh - 6), topMat);
+      cap.position.set(x + ww / 2, H + 4, y + hh / 2); g.add(cap);
+    }
+    // Außenmauern
+    const BH = 150, BT = 16;
+    const addBox = (sx, sy, sz, px, pz) => { const b = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), wallMat); b.position.set(px, sy / 2, pz); g.add(b); };
+    addBox(w.width, BH, BT, w.width / 2, 0);
+    addBox(w.width, BH, BT, w.width / 2, w.height);
+    addBox(BT, BH, w.height, 0, w.height / 2);
+    addBox(BT, BH, w.height, w.width, w.height / 2);
+
+    // Häuser: die Mauern stecken schon in w.walls — hier kommt nur das Dach obendrauf.
+    T.houses = [];
+    if (Array.isArray(w.houses)) {
+      const roofCol = hexOf(w.theme.roof || "#a0522d");
+      for (const [hx, hy, hw, hh] of w.houses) {
+        const roof = roofMesh(hw + 22, hh + 22, roofCol);
+        roof.position.set(hx + hw / 2, H + 2, hy + hh / 2);
+        g.add(roof);
+        T.houses.push({ x: hx, y: hy, w: hw, h: hh, roof });
+      }
+    }
+
+    T.scene.add(g); T.mapGroup = g;
+  }
+
+  function makePlayerObj(e) {
+    const group = new THREE.Group();
+    const shadow = new THREE.Mesh(new THREE.CircleGeometry(20, 20), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28 }));
+    shadow.rotation.x = -Math.PI / 2; shadow.position.y = 1.2; group.add(shadow);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(18, 24, 24), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, side: THREE.DoubleSide }));
+    ring.rotation.x = -Math.PI / 2; ring.position.y = 2; group.add(ring);
+    const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: emojiTexture(e.animal || "🐾"), transparent: true }));
+    spr.scale.set(54, 54, 1); spr.position.set(0, 42, 0); group.add(spr);
+    const nl = labelTexture(e.name || "");
+    const nsp = new THREE.Sprite(new THREE.SpriteMaterial({ map: nl.tex, transparent: true }));
+    nsp.scale.set(24 * nl.aspect, 24, 1); nsp.position.set(0, 86, 0); group.add(nsp);
+    T.scene.add(group);
+    const obj = { group, shadow, ring, spr, nsp, emoji: e.animal, name: e.name };
+    T.players.set(e.id, obj);
+    return obj;
+  }
+
+  function updatePlayers3D() {
+    for (const [id, e] of entities) {
+      let o = T.players.get(id) || makePlayerObj(e);
+      const emoji = e.animal || (e.role === "seeker" ? "🧑‍🌾" : "🐾");
+      if (o.emoji !== emoji) { o.spr.material.map.dispose(); o.spr.material.map = emojiTexture(emoji); o.spr.material.needsUpdate = true; o.emoji = emoji; }
+      if (o.name !== e.name) { const nl = labelTexture(e.name || ""); o.nsp.material.map.dispose(); o.nsp.material.map = nl.tex; o.nsp.scale.set(24 * nl.aspect, 24, 1); o.name = e.name; }
+      o.group.position.set(e.x, 0, e.y);
+      const dead = e.role === "hider" && !e.alive;
+      o.spr.material.opacity = dead ? 0.35 : 1;
+      o.ring.visible = !dead;
+      o.ring.material.color.setHex(e.role === "seeker" ? 0xff5a5a : (id === myId ? 0xffd60a : 0x9be7b0));
+    }
+    for (const [id, o] of T.players) if (!entities.has(id)) { T.scene.remove(o.group); disposeGroup(o.group); T.players.delete(id); }
+  }
+
+  function clearShots3D() {
+    for (const s of shots) { if (s.obj) { T.scene.remove(s.obj); s.obj.geometry.dispose(); s.obj.material.dispose(); } if (s.burst) { T.scene.remove(s.burst); s.burst.material.map.dispose(); s.burst.material.dispose(); } }
+  }
+  function syncShots(now) {
+    for (const s of shots) {
+      if (!s.obj) {
+        const geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(s.x1, 46, s.y1), new THREE.Vector3(s.x2, 46, s.y2)]);
+        s.obj = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0xffd85a, transparent: true }));
+        T.scene.add(s.obj);
+        if (s.hit) { s.burst = new THREE.Sprite(new THREE.SpriteMaterial({ map: emojiTexture("💥"), transparent: true })); s.burst.scale.set(50, 50, 1); s.burst.position.set(s.x2, 46, s.y2); T.scene.add(s.burst); }
+      }
+      const a = Math.max(0, 1 - (now - s.t) / 260);
+      s.obj.material.opacity = a;
+      if (s.burst) { s.burst.material.opacity = a; s.burst.scale.setScalar(50 + (1 - a) * 30); }
+    }
+    for (let i = shots.length - 1; i >= 0; i--) {
+      if (now - shots[i].t > 260) {
+        const s = shots[i];
+        T.scene.remove(s.obj); s.obj.geometry.dispose(); s.obj.material.dispose();
+        if (s.burst) { T.scene.remove(s.burst); s.burst.material.map.dispose(); s.burst.material.dispose(); }
+        shots.splice(i, 1);
+      }
+    }
+  }
+
+  function resize() {
+    if (!T) return;
+    T.camera.aspect = innerWidth / innerHeight; T.camera.updateProjectionMatrix();
+    T.renderer.setSize(innerWidth, innerHeight);
+  }
+  window.addEventListener("resize", resize);
+
+  function aimAngleFromMouse() {
+    const me = entities.get(myId); if (!me || !T) return input.angle;
+    const ndc = new THREE.Vector2((mouseX / innerWidth) * 2 - 1, -(mouseY / innerHeight) * 2 + 1);
+    T.ray.setFromCamera(ndc, T.camera);
+    const pt = new THREE.Vector3();
+    if (T.ray.ray.intersectPlane(T.plane, pt)) return Math.atan2(pt.z - me.y, pt.x - me.x);
+    return input.angle;
+  }
+
+  function render() {
+    requestAnimationFrame(render);
+    if (!T) return;
+    for (const e of entities.values()) { e.x += (e.tx - e.x) * 0.35; e.y += (e.ty - e.y) * 0.35; }
+
+    // Dach ausblenden, sobald jemand (den ich sehe) im Haus steht — sonst deckt es das Innere zu.
+    if (T.houses) {
+      for (const ho of T.houses) {
+        let occ = false;
+        for (const e of entities.values()) {
+          if (e.x > ho.x && e.x < ho.x + ho.w && e.y > ho.y && e.y < ho.y + ho.h) { occ = true; break; }
+        }
+        const m = ho.roof.material;
+        m.opacity += ((occ ? 0 : 1) - m.opacity) * 0.25;
+        ho.roof.visible = m.opacity > 0.03;
+      }
+    }
+
+    const playing = world && state && state.phase === "playing";
+    if (playing) {
+      updatePlayers3D();
+      syncShots(performance.now());
+      const me = entities.get(myId);
+      if (me) {
+        const desired = new THREE.Vector3(me.x, 470, me.y + 320);
+        if (T.camPos.lengthSq() === 0) T.camPos.copy(desired);
+        T.camPos.lerp(desired, 0.12);
+        T.camera.position.copy(T.camPos);
+        T.camera.lookAt(me.x, 34, me.y);
+        // Zielhilfe für den Sucher
+        if (state.you.role === "seeker" && state.you.alive) {
+          if (!T.aim) { T.aim = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({ color: 0xff5555, transparent: true, opacity: 0.55 })); T.scene.add(T.aim); }
+          const p = T.aim.geometry.attributes.position;
+          p.setXYZ(0, me.x, 30, me.y); p.setXYZ(1, me.x + Math.cos(input.angle) * 170, 30, me.y + Math.sin(input.angle) * 170); p.needsUpdate = true;
+          T.aim.visible = true;
+        } else if (T.aim) T.aim.visible = false;
+      }
+      T.renderer.render(T.scene, T.camera);
+    } else if (T.mapGroup) {
+      T.renderer.render(T.scene, T.camera);
+    }
+  }
+
+  // ------------------------------------------------- Start
+  if (!initThree()) {
+    $("#joinPanel").querySelector(".sub").innerHTML = "⚠️ 3D-Grafik (Three.js) konnte nicht geladen werden. Prüfe die Internetverbindung und lade die Seite neu.";
+  }
+  resize();
+  connect();
+  render();
+})();
+</script>
+</body>
+</html>
