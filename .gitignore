@@ -1,0 +1,19 @@
+# gstack tooling state (contains local paths / private audit logs)
+.gstack/
+
+# Claude Code / agent artifacts
+.claude/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editor / IDE
+.vscode/
+.idea/
+*.swp
+*~
+
+# Logs & dependencies (in case build tooling is added later)
+*.log
+node_modules/

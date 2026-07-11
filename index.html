@@ -1,0 +1,2188 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Maths River 🌊</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌊</text></svg>" />
+<style>
+  :root {
+    --deep:   #0a3d62;
+    --mid:    #1e6091;
+    --light:  #48cae4;
+    --foam:   #caf0f8;
+    --gold:   #ffd60a;
+    --gold-d: #f5a300;
+    --good:   #2ec4b6;
+    --bad:    #ff595e;
+    --ink:    #04293a;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    margin: 0;
+    height: 100%;
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    overflow: hidden;
+    color: #fff;
+    user-select: none;
+  }
+
+  /* ---------- Wasser-Hintergrund ---------- */
+  #water {
+    position: fixed;
+    inset: 0;
+    background: linear-gradient(180deg, #90e0ef 0%, #48cae4 25%, #1e6091 70%, #0a3d62 100%);
+    z-index: -3;
+  }
+  .wave {
+    position: fixed;
+    left: 0;
+    width: 200%;
+    height: 180px;
+    background-repeat: repeat-x;
+    z-index: -2;
+    opacity: .55;
+  }
+  .wave.w1 {
+    bottom: 0;
+    background: radial-gradient(circle at 50% 100%, transparent 60%, transparent 60%);
+    background:
+      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='1200' height='180' viewBox='0 0 1200 180'><path d='M0 90 C 150 30 300 150 600 90 C 900 30 1050 150 1200 90 L1200 180 L0 180 Z' fill='%23caf0f8'/></svg>");
+    opacity: .35;
+    animation: drift 12s linear infinite;
+  }
+  .wave.w2 {
+    bottom: 0;
+    background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='1200' height='180' viewBox='0 0 1200 180'><path d='M0 110 C 200 60 400 160 600 110 C 800 60 1000 160 1200 110 L1200 180 L0 180 Z' fill='%2348cae4'/></svg>");
+    opacity: .5;
+    animation: drift 8s linear infinite reverse;
+  }
+  .wave.w3 {
+    bottom: 0;
+    background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='1200' height='180' viewBox='0 0 1200 180'><path d='M0 130 C 150 90 350 170 600 130 C 850 90 1050 170 1200 130 L1200 180 L0 180 Z' fill='%231e6091'/></svg>");
+    opacity: .7;
+    animation: drift 6s linear infinite;
+  }
+  @keyframes drift { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+  /* Blasen */
+  .bubble {
+    position: fixed;
+    bottom: -40px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.8), rgba(255,255,255,.1));
+    z-index: -1;
+    animation: rise linear infinite;
+  }
+  @keyframes rise {
+    to { transform: translateY(-110vh) translateX(30px); opacity: 0; }
+  }
+
+  /* ---------- Layout ---------- */
+  #app {
+    position: relative;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 16px;
+    max-width: 520px;
+    margin: 0 auto;
+  }
+
+  .topbar {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .logo {
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: .3px;
+    text-shadow: 0 2px 8px rgba(0,0,0,.3);
+    display: flex; align-items: center; gap: 6px;
+    white-space: nowrap;
+  }
+  .right { display: flex; align-items: center; gap: 8px; }
+  .iconbtn {
+    width: 42px; height: 42px;
+    border-radius: 50%;
+    background: rgba(255,255,255,.18);
+    border: 1px solid rgba(255,255,255,.35);
+    backdrop-filter: blur(6px);
+    font-size: 18px;
+    display: flex; align-items: center; justify-content: center;
+    line-height: 1;
+  }
+  .iconbtn.off { opacity: .45; }
+  .coins {
+    background: rgba(255,255,255,.18);
+    backdrop-filter: blur(6px);
+    border: 1px solid rgba(255,255,255,.35);
+    border-radius: 999px;
+    padding: 8px 16px;
+    font-weight: 800;
+    font-size: 18px;
+    color: var(--gold);
+    text-shadow: 0 1px 3px rgba(0,0,0,.4);
+    display: flex; align-items: center; gap: 6px;
+    white-space: nowrap;
+  }
+  .coins.gems { color: #9bf6ff; cursor: pointer; }
+
+  .card {
+    width: 100%;
+    flex: 1;
+    background: rgba(255,255,255,.16);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,.3);
+    border-radius: 26px;
+    box-shadow: 0 18px 50px rgba(4,41,58,.35);
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .screen { display: none; flex: 1; flex-direction: column; min-height: 0; }
+  .screen.active { display: flex; animation: pop .35s ease; }
+  @keyframes pop { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: scale(1); } }
+
+  h2 { margin: 0 0 6px; font-size: 22px; }
+  .sub { opacity: .9; margin: 0 0 16px; font-size: 14px; }
+
+  /* ---------- Buttons ---------- */
+  button {
+    font-family: inherit;
+    cursor: pointer;
+    border: none;
+    border-radius: 16px;
+    font-weight: 700;
+    transition: transform .08s, filter .15s, box-shadow .15s;
+  }
+  button:active { transform: scale(.95); }
+  .btn-primary {
+    background: linear-gradient(180deg, var(--gold), var(--gold-d));
+    color: var(--ink);
+    font-size: 19px;
+    padding: 16px;
+    box-shadow: 0 8px 0 #c98800, 0 10px 20px rgba(0,0,0,.25);
+  }
+  .btn-primary:active { box-shadow: 0 3px 0 #c98800; transform: translateY(4px) scale(.99); }
+  .btn-ghost {
+    background: rgba(255,255,255,.2);
+    border: 1px solid rgba(255,255,255,.4);
+    color: #fff;
+    padding: 12px 16px;
+    font-size: 15px;
+  }
+
+  /* ---------- Start screen ---------- */
+  #start { justify-content: center; align-items: center; text-align: center; gap: 14px; }
+  #start .big { font-size: 40px; font-weight: 900; text-shadow: 0 4px 14px rgba(0,0,0,.3); }
+  #start .tag { opacity: .95; max-width: 320px; line-height: 1.5; }
+  #start button { width: 100%; max-width: 300px; }
+
+  /* ---------- Level map ---------- */
+  #map .grid {
+    flex: 1;
+    overflow-y: auto;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 10px;
+    padding: 4px;
+    margin-bottom: 8px;
+  }
+  .lvl {
+    aspect-ratio: 1;
+    border-radius: 16px;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    font-weight: 800;
+    font-size: 17px;
+    background: rgba(255,255,255,.22);
+    border: 1px solid rgba(255,255,255,.35);
+    position: relative;
+    color: #fff;
+  }
+  .lvl .op { font-size: 11px; opacity: .85; font-weight: 600; }
+  .lvl.locked { background: rgba(10,61,98,.45); color: rgba(255,255,255,.45); cursor: not-allowed; }
+  .lvl.done { background: linear-gradient(180deg, var(--good), #1f9b8f); }
+  .lvl.current { background: linear-gradient(180deg, var(--gold), var(--gold-d)); color: var(--ink); box-shadow: 0 0 0 3px rgba(255,255,255,.7); }
+  .lvl .stars { font-size: 10px; line-height: 1; margin-top: 2px; }
+  .legend { display: flex; gap: 14px; justify-content: center; font-size: 12px; opacity: .9; flex-wrap: wrap; margin-bottom: 6px; }
+
+  /* ---------- Quiz ---------- */
+  #quiz { }
+  .quiz-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 14px; font-weight: 700; }
+  .progress {
+    height: 12px; width: 100%;
+    background: rgba(0,0,0,.2);
+    border-radius: 999px; overflow: hidden; margin-bottom: 18px;
+  }
+  .progress > i { display: block; height: 100%; width: 0;
+    background: linear-gradient(90deg, var(--foam), var(--good));
+    transition: width .35s; border-radius: 999px; }
+
+  .question {
+    flex: 1;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 18px;
+  }
+  .qtext {
+    font-size: clamp(42px, 13vw, 64px);
+    font-weight: 900;
+    text-shadow: 0 4px 14px rgba(0,0,0,.3);
+    letter-spacing: 2px;
+  }
+  .answer {
+    min-width: 160px;
+    min-height: 64px;
+    padding: 6px 22px;
+    font-size: 40px;
+    font-weight: 900;
+    text-align: center;
+    background: rgba(255,255,255,.9);
+    color: var(--ink);
+    border-radius: 18px;
+    box-shadow: inset 0 3px 8px rgba(0,0,0,.15);
+    display: flex; align-items: center; justify-content: center;
+    min-width: 180px;
+  }
+  .answer.empty { color: #7fa6b8; }
+  .answer.good { background: var(--good); color: #fff; }
+  .answer.wrong { background: var(--bad); color: #fff; }
+  .answer.flash-good { animation: good .5s; }
+  .answer.flash-bad  { animation: bad .5s; }
+  @keyframes good { 0%,100%{transform:scale(1)} 40%{transform:scale(1.12)} }
+  @keyframes bad  { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-8px)} 40%{transform:translateX(8px)} 60%{transform:translateX(-6px)} 80%{transform:translateX(6px)} }
+
+  .feedback {
+    display: none;
+    font-weight: 800; font-size: 17px;
+    padding: 8px 16px; border-radius: 12px;
+    box-shadow: 0 3px 10px rgba(0,0,0,.2);
+  }
+  .feedback.show { display: block; animation: pop .25s ease; }
+  .feedback.good { color: #053; background: rgba(202,240,248,.95); }
+  .feedback.bad  { color: #fff; background: rgba(255,89,94,.95); }
+
+  .pad {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-top: 14px;
+  }
+  .key {
+    background: rgba(255,255,255,.25);
+    border: 1px solid rgba(255,255,255,.35);
+    color: #fff;
+    font-size: 24px;
+    font-weight: 800;
+    padding: 14px 0;
+    border-radius: 14px;
+  }
+  .key.wide { grid-column: span 1; }
+  .key.enter { background: linear-gradient(180deg, var(--gold), var(--gold-d)); color: var(--ink); }
+  .key.del   { background: rgba(255,89,94,.5); }
+
+  .floatcoin {
+    position: fixed;
+    font-size: 26px; font-weight: 900; color: var(--gold);
+    text-shadow: 0 2px 6px rgba(0,0,0,.4);
+    pointer-events: none; z-index: 50;
+    animation: floatup 1s ease forwards;
+  }
+  @keyframes floatup { to { transform: translateY(-80px); opacity: 0; } }
+
+  /* ---------- Level complete ---------- */
+  #done { justify-content: center; align-items: center; text-align: center; gap: 14px; }
+  #done .trophy { font-size: 72px; animation: bob 1.4s ease-in-out infinite; }
+  @keyframes bob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-10px)} }
+  #done .reward { font-size: 22px; font-weight: 800; color: var(--gold); }
+  #done .row { display: flex; gap: 10px; width: 100%; max-width: 320px; }
+  #done .row button { flex: 1; }
+
+  .footer-btns { display: flex; gap: 10px; margin-top: 6px; }
+  .footer-btns button { flex: 1; font-size: 13px; padding: 12px 6px; }
+
+  /* ---------- Shop ---------- */
+  #shopBtn {
+    position: fixed;
+    left: 18px; bottom: 18px;
+    width: 64px; height: 64px;
+    border-radius: 50%;
+    background: linear-gradient(180deg, #9bf6ff, #00b4d8);
+    color: var(--ink);
+    font-size: 30px;
+    box-shadow: 0 8px 22px rgba(0,0,0,.35);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 60;
+  }
+  #shopModal {
+    position: fixed; inset: 0;
+    background: rgba(4,41,58,.55);
+    backdrop-filter: blur(4px);
+    display: none; align-items: center; justify-content: center;
+    z-index: 70; padding: 20px;
+  }
+  #shopModal.open { display: flex; animation: pop .3s ease; }
+  .shop-panel {
+    background: rgba(255,255,255,.16);
+    border: 1px solid rgba(255,255,255,.35);
+    backdrop-filter: blur(12px);
+    border-radius: 26px;
+    padding: 22px;
+    width: 100%; max-width: 360px;
+    max-height: 82vh;
+    display: flex; flex-direction: column;
+    box-shadow: 0 18px 50px rgba(4,41,58,.5);
+  }
+  .shop-list {
+    overflow-y: auto;
+    display: flex; flex-direction: column; gap: 10px;
+    margin: 8px 0 12px;
+  }
+  .shop-item {
+    display: flex; align-items: center; gap: 12px;
+    background: rgba(255,255,255,.14);
+    border: 1px solid rgba(255,255,255,.25);
+    border-radius: 16px;
+    padding: 10px 12px;
+  }
+  .shop-section { font-weight: 800; font-size: 13px; color: var(--foam); margin: 6px 2px 0; }
+  .shop-swatch {
+    width: 46px; height: 46px; flex: none;
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px;
+    box-shadow: inset 0 0 0 2px rgba(255,255,255,.45), 0 2px 6px rgba(0,0,0,.25);
+  }
+  .shop-info { flex: 1; min-width: 0; }
+  .shop-name { font-weight: 800; font-size: 16px; }
+  .shop-price { font-size: 13px; color: var(--gold); font-weight: 700; }
+  .shop-buy {
+    flex: none;
+    padding: 10px 12px; font-size: 14px;
+    border-radius: 12px; min-width: 96px;
+    background: linear-gradient(180deg, var(--gold), var(--gold-d));
+    color: var(--ink);
+  }
+  .shop-buy.owned { background: rgba(255,255,255,.25); color: #fff; border: 1px solid rgba(255,255,255,.4); }
+  .shop-buy.active { background: linear-gradient(180deg, var(--good), #1f9b8f); color: #fff; }
+  .shop-buy.locked { filter: grayscale(.5) brightness(.85); }
+
+  /* ---------- Tipp-Glühbirne ---------- */
+  #hintBtn {
+    position: fixed;
+    right: 18px; top: 50%;
+    transform: translateY(-50%);
+    display: none;
+    flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+    width: 60px; height: 66px;
+    border-radius: 16px;
+    background: linear-gradient(180deg, #fff8d6, #ffe066);
+    color: var(--ink);
+    font-size: 28px;
+    box-shadow: 0 8px 20px rgba(0,0,0,.3);
+    z-index: 60;
+  }
+  #hintBtn .cost { font-size: 11px; font-weight: 800; }
+  #hintBtn.glow { animation: bulbglow 1.6s ease-in-out infinite; }
+  @keyframes bulbglow {
+    0%,100% { box-shadow: 0 8px 20px rgba(0,0,0,.3); }
+    50%     { box-shadow: 0 8px 28px rgba(255,214,10,.85); }
+  }
+  #hintBtn.spent { filter: grayscale(.55) brightness(.95); }
+
+  .hintbox {
+    display: none;
+    background: rgba(255,224,102,.95);
+    color: var(--ink);
+    font-weight: 700; font-size: 15px;
+    border-radius: 14px;
+    padding: 10px 14px;
+    max-width: 95%;
+    box-shadow: 0 4px 14px rgba(0,0,0,.25);
+    animation: pop .3s ease;
+  }
+  .hintbox.show { display: block; }
+
+  /* ---------- Glücksrad ---------- */
+  #wheelBtn {
+    position: fixed;
+    right: 18px; bottom: 18px;
+    width: 64px; height: 64px;
+    border-radius: 50%;
+    background: linear-gradient(180deg, var(--gold), var(--gold-d));
+    color: var(--ink);
+    font-size: 30px;
+    box-shadow: 0 8px 22px rgba(0,0,0,.35);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 60;
+  }
+  #wheelBtn.available { animation: wheelpulse 1.8s ease-in-out infinite; }
+  @keyframes wheelpulse {
+    0%,100% { transform: scale(1);   box-shadow: 0 8px 22px rgba(0,0,0,.35); }
+    50%     { transform: scale(1.1); box-shadow: 0 10px 28px rgba(245,163,0,.6); }
+  }
+  #wheelBtn .badge {
+    position: absolute; top: -2px; right: -2px;
+    width: 18px; height: 18px; border-radius: 50%;
+    background: var(--bad); border: 2px solid #fff;
+    display: none;
+  }
+  #wheelBtn.available .badge { display: block; }
+
+  #wheelModal {
+    position: fixed; inset: 0;
+    background: rgba(4,41,58,.55);
+    backdrop-filter: blur(4px);
+    display: none; align-items: center; justify-content: center;
+    z-index: 70; padding: 20px;
+  }
+  #wheelModal.open { display: flex; animation: pop .3s ease; }
+  .wheel-panel {
+    background: rgba(255,255,255,.16);
+    border: 1px solid rgba(255,255,255,.35);
+    backdrop-filter: blur(12px);
+    border-radius: 26px;
+    padding: 22px;
+    text-align: center;
+    width: 100%; max-width: 340px;
+    box-shadow: 0 18px 50px rgba(4,41,58,.5);
+  }
+  .wheel-wrap { position: relative; width: 260px; height: 260px; margin: 8px auto 10px; }
+  .wheel {
+    width: 260px; height: 260px;
+    border-radius: 50%;
+    border: 8px solid #fff;
+    box-shadow: 0 10px 30px rgba(0,0,0,.35);
+    background: conic-gradient(
+      #00b4d8   0deg  45deg,
+      #0a3d62  45deg  90deg,
+      #2ec4b6  90deg 135deg,
+      #1e6091 135deg 180deg,
+      #48cae4 180deg 225deg,
+      #277da1 225deg 270deg,
+      #43aa8b 270deg 315deg,
+      #1a759f 315deg 360deg
+    );
+    transition: transform 4.6s cubic-bezier(.16,.7,.18,1);
+    position: relative;
+  }
+  .wheel .lab {
+    position: absolute;
+    transform: translate(-50%,-50%);
+    font-weight: 900; font-size: 19px;
+    color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.6);
+    text-align: center; line-height: 1;
+    pointer-events: none;
+  }
+  .wheel .lab small { font-size: 11px; }
+  .hub {
+    position: absolute; left: 50%; top: 50%;
+    width: 42px; height: 42px; border-radius: 50%;
+    transform: translate(-50%,-50%);
+    background: linear-gradient(180deg, #fff, #cfe8ef);
+    box-shadow: 0 2px 6px rgba(0,0,0,.35);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; z-index: 2;
+  }
+  .pointer {
+    position: absolute; left: 50%; top: -8px;
+    transform: translateX(-50%);
+    width: 0; height: 0;
+    border-left: 14px solid transparent;
+    border-right: 14px solid transparent;
+    border-top: 26px solid var(--gold);
+    filter: drop-shadow(0 2px 3px rgba(0,0,0,.45));
+    z-index: 3;
+  }
+  #spinBtn.spent { filter: grayscale(.6) brightness(.9); cursor: default; }
+
+  /* ---------- XP-Leiste / Rang ---------- */
+  #rankBar {
+    width: 100%;
+    margin-bottom: 12px;
+    background: rgba(255,255,255,.16);
+    border: 1px solid rgba(255,255,255,.3);
+    border-radius: 14px;
+    padding: 8px 14px;
+    display: flex; align-items: center; gap: 10px;
+    color: #fff; position: relative; overflow: hidden;
+    text-align: left;
+  }
+  #rankBar .rank-ico { font-size: 20px; line-height: 1; }
+  #rankBar .rank-name { font-weight: 800; font-size: 14px; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #rankBar .rank-xp { font-weight: 800; font-size: 13px; color: var(--foam); white-space: nowrap; }
+  #rankBar .rank-fill {
+    position: absolute; left: 0; bottom: 0; height: 4px; width: 0;
+    background: linear-gradient(90deg, var(--foam), var(--good));
+    border-radius: 0 4px 4px 0; transition: width .4s;
+  }
+
+  /* ---------- Spiele-Menü & Rangliste (nutzen Shop-Panel-Stil) ---------- */
+  #gamesModal, #rankModal, #gemModal, #settingsModal, #coinModal {
+    position: fixed; inset: 0;
+    background: rgba(4,41,58,.55);
+    backdrop-filter: blur(4px);
+    display: none; align-items: center; justify-content: center;
+    z-index: 70; padding: 20px;
+  }
+  #gamesModal.open, #rankModal.open, #gemModal.open, #settingsModal.open, #coinModal.open { display: flex; animation: pop .3s ease; }
+  #coinShopBtn { cursor: pointer; }
+
+  /* Einstellungs-Zeilen */
+  .set-row {
+    display: flex; align-items: center; gap: 10px;
+    background: rgba(255,255,255,.14);
+    border: 1px solid rgba(255,255,255,.25);
+    border-radius: 14px; padding: 10px 12px;
+  }
+  .set-row .set-label { flex: 1; font-weight: 700; font-size: 14px; }
+  .set-row .set-val { font-weight: 800; font-size: 14px; min-width: 78px; text-align: center; }
+  .set-btn {
+    width: 38px; height: 38px; flex: none;
+    border-radius: 10px; font-size: 22px; font-weight: 800;
+    background: rgba(255,255,255,.25); border: 1px solid rgba(255,255,255,.4); color: #fff;
+  }
+  .set-toggle {
+    min-width: 70px; padding: 9px 12px; border-radius: 10px;
+    font-weight: 800; font-size: 14px; border: 1px solid rgba(255,255,255,.4); color: #fff;
+  }
+  .set-toggle.on  { background: var(--good); }
+  .set-toggle.off { background: rgba(255,89,94,.65); }
+
+  /* ---------- Arena (Mini-Spiele) ---------- */
+  .arena-body {
+    flex: 1;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 16px; width: 100%;
+  }
+  .arena-timer {
+    font-size: 40px; font-weight: 900; color: #fff;
+    text-shadow: 0 2px 8px rgba(0,0,0,.35);
+  }
+  .arena-options {
+    display: grid; grid-template-columns: repeat(2, 1fr);
+    gap: 12px; width: 100%;
+  }
+  .arena-opt {
+    padding: 22px 10px;
+    font-size: 26px; font-weight: 900; color: #fff;
+    border-radius: 16px;
+    background: rgba(255,255,255,.22);
+    border: 1px solid rgba(255,255,255,.4);
+  }
+  .arena-opt.good { background: var(--good); border-color: var(--good); }
+  .arena-opt.bad  { background: var(--bad);  border-color: var(--bad); }
+  #arenaQ { font-size: clamp(26px, 8vw, 40px); }
+  .arena-options.three { grid-template-columns: repeat(3, 1fr); }
+  .arena-options.three .arena-opt { font-size: 32px; }
+
+  #arenaDone { justify-content: center; align-items: center; text-align: center; gap: 14px; }
+  #arenaDone .trophy { font-size: 72px; animation: bob 1.4s ease-in-out infinite; }
+  #arenaDone .reward { font-size: 22px; font-weight: 800; color: var(--gold); }
+  #arenaDone .row { display: flex; gap: 10px; width: 100%; max-width: 320px; }
+  #arenaDone .row button { flex: 1; }
+
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,.4); border-radius: 99px; }
+</style>
+</head>
+<body>
+  <div id="water"></div>
+  <div class="wave w1"></div>
+  <div class="wave w2"></div>
+  <div class="wave w3"></div>
+
+  <div id="app">
+    <div class="topbar">
+      <button class="iconbtn" id="gamesBtn" title="Andere Spiele">🎮</button>
+      <button class="iconbtn" id="settingsBtn" title="Einstellungen">⚙️</button>
+      <button class="iconbtn" id="musicBtn" title="Musik an/aus">🎵</button>
+      <div class="logo">🌊 Maths River</div>
+      <div class="right">
+        <button class="coins gems" id="gemShopBtn" title="Gem-Shop – mit Münzen Gems kaufen">💎 <span id="gemCount">0</span></button>
+        <button class="coins" id="coinShopBtn" title="Münzen-Shop – Gems in Münzen tauschen">🪙 <span id="coinCount">0</span></button>
+      </div>
+    </div>
+
+    <button id="rankBar" title="Rangliste ansehen">
+      <i class="rank-fill" id="rankFill"></i>
+      <span class="rank-ico" id="rankIcon">🐟</span>
+      <span class="rank-name" id="rankName">Kaulquappe</span>
+      <span class="rank-xp" id="rankXp">0 XP</span>
+    </button>
+
+    <div class="card">
+
+      <!-- START -->
+      <section id="start" class="screen active">
+        <div class="big">🌊 Maths River</div>
+        <div class="tag">Schwimm den Fluss hinunter durch <b>100 Level</b>!<br>
+          Level 1–50: <b>Plus &amp; Minus</b> ➕➖<br>
+          Level 51–100: <b>Mal &amp; Geteilt</b> ✖️➗<br>
+          Jede richtige Aufgabe = <b>2 🪙</b></div>
+        <button class="btn-primary" id="playBtn">Spielen</button>
+      </section>
+
+      <!-- MAP -->
+      <section id="map" class="screen">
+        <h2>Wähle dein Level</h2>
+        <div class="legend">
+          <span>🟡 Aktuell</span><span>🟢 Geschafft</span><span>🔒 Gesperrt</span>
+        </div>
+        <div class="grid" id="lvlGrid"></div>
+        <button class="btn-ghost" id="backHome">← Startseite</button>
+      </section>
+
+      <!-- QUIZ -->
+      <section id="quiz" class="screen">
+        <div class="quiz-head">
+          <span id="lvlLabel">Level 1</span>
+          <span id="taskLabel">Aufgabe 1 / 10</span>
+        </div>
+        <div class="progress"><i id="progBar"></i></div>
+
+        <div class="question">
+          <div class="qtext" id="qText">2 + 3</div>
+          <div class="answer empty" id="answer">?</div>
+          <div class="feedback" id="feedback"></div>
+          <div class="hintbox" id="hintBox"></div>
+        </div>
+
+        <div class="pad">
+          <button class="key" data-k="1">1</button>
+          <button class="key" data-k="2">2</button>
+          <button class="key" data-k="3">3</button>
+          <button class="key" data-k="4">4</button>
+          <button class="key" data-k="5">5</button>
+          <button class="key" data-k="6">6</button>
+          <button class="key" data-k="7">7</button>
+          <button class="key" data-k="8">8</button>
+          <button class="key" data-k="9">9</button>
+          <button class="key del" data-k="del">⌫</button>
+          <button class="key" data-k="0">0</button>
+          <button class="key enter" data-k="ok">OK</button>
+        </div>
+        <div class="footer-btns">
+          <button class="btn-ghost" id="quitQuiz">← Karte</button>
+          <button class="btn-ghost" id="skipBtn">⏭️ Skippen (250 🪙)</button>
+        </div>
+      </section>
+
+      <!-- DONE -->
+      <section id="done" class="screen">
+        <div class="trophy">🏆</div>
+        <h2 id="doneTitle">Level geschafft!</h2>
+        <div class="reward" id="doneReward">+20 🪙</div>
+        <div class="sub" id="doneStats">10 von 10 richtig</div>
+        <div class="row">
+          <button class="btn-ghost" id="doneMap">Karte</button>
+          <button class="btn-primary" id="doneNext">Weiter →</button>
+        </div>
+      </section>
+
+      <!-- ARENA (Mini-Spiele: Blitzrechnen / Wahr oder Falsch) -->
+      <section id="arena" class="screen">
+        <div class="quiz-head">
+          <span id="arenaTitle">⚡ Blitzrechnen</span>
+          <span id="arenaScore">0 Punkte</span>
+        </div>
+        <div class="progress"><i id="arenaBar"></i></div>
+        <div class="arena-body">
+          <div class="arena-timer" id="arenaTimer">60</div>
+          <div class="qtext" id="arenaQ">7 × 8 = ?</div>
+          <div class="arena-options" id="arenaOptions"></div>
+        </div>
+        <div class="footer-btns">
+          <button class="btn-ghost" id="arenaQuit">← Spiele</button>
+        </div>
+      </section>
+
+      <!-- ARENA-ERGEBNIS -->
+      <section id="arenaDone" class="screen">
+        <div class="trophy" id="arenaTrophy">⏱️</div>
+        <h2 id="arenaDoneTitle">Zeit um!</h2>
+        <div class="reward" id="arenaReward">+0 🪙</div>
+        <div class="sub" id="arenaStats">0 richtig</div>
+        <div class="row">
+          <button class="btn-ghost" id="arenaToMenu">Spiele</button>
+          <button class="btn-primary" id="arenaAgain">Nochmal →</button>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <!-- Shop -->
+  <button id="shopBtn" title="Shop">🛒</button>
+
+  <div id="shopModal">
+    <div class="shop-panel">
+      <h2 style="margin:0 0 2px">🛒 Wasser-Shop</h2>
+      <div class="sub" id="shopMsg" style="margin:0 0 4px">Kaufe neue Wasser-Designs mit deinen Münzen!</div>
+      <div class="shop-list" id="shopList"></div>
+      <button class="btn-ghost" id="closeShop" style="width:100%">Schließen</button>
+    </div>
+  </div>
+
+  <!-- Münzen-Shop (Gems → Münzen) -->
+  <div id="coinModal">
+    <div class="shop-panel">
+      <h2 style="margin:0 0 2px">🪙 Münzen-Shop</h2>
+      <div class="sub" id="coinMsg" style="margin:0 0 8px">Tausche deine Gems 💎 in Münzen 🪙!</div>
+      <div class="shop-list" id="coinList"></div>
+      <button class="btn-ghost" id="closeCoin" style="width:100%">Schließen</button>
+    </div>
+  </div>
+
+  <!-- Gem-Shop (Münzen → Gems) -->
+  <div id="gemModal">
+    <div class="shop-panel">
+      <h2 style="margin:0 0 2px">💎 Gem-Shop</h2>
+      <div class="sub" id="gemMsg" style="margin:0 0 8px">Tausche deine Münzen 🪙 in Gems 💎!</div>
+      <div class="shop-list" id="gemList"></div>
+      <button class="btn-ghost" id="closeGem" style="width:100%">Schließen</button>
+    </div>
+  </div>
+
+  <!-- Rangliste -->
+  <div id="rankModal">
+    <div class="shop-panel">
+      <h2 style="margin:0 0 2px">🏆 Rangliste</h2>
+      <div class="sub" id="rankMsg" style="margin:0 0 8px">Sammle XP, indem du Level löst (+10 XP pro Level)!</div>
+      <div class="shop-list" id="rankList"></div>
+      <button class="btn-ghost" id="closeRank" style="width:100%">Schließen</button>
+    </div>
+  </div>
+
+  <!-- Einstellungen -->
+  <div id="settingsModal">
+    <div class="shop-panel">
+      <h2 style="margin:0 0 2px">⚙️ Einstellungen</h2>
+      <div class="sub" style="margin:0 0 8px">Limits, Shops und Glücksrad anpassen:</div>
+      <div class="shop-list" id="settingsList"></div>
+      <button class="btn-ghost" id="closeSettings" style="width:100%">Schließen</button>
+    </div>
+  </div>
+
+  <!-- Spiele-Menü -->
+  <div id="gamesModal">
+    <div class="shop-panel">
+      <h2 style="margin:0 0 2px">🎮 Spiele</h2>
+      <div class="sub" style="margin:0 0 8px">Wähle ein Spiel:</div>
+      <div class="shop-list" id="gamesList"></div>
+      <button class="btn-ghost" id="closeGames" style="width:100%">Schließen</button>
+    </div>
+  </div>
+
+  <!-- Tipp-Glühbirne (nur im Quiz sichtbar) -->
+  <button id="hintBtn" title="Tipp kaufen (70 Münzen)">💡<span class="cost">70🪙</span></button>
+
+  <!-- Glücksrad des Tages -->
+  <button id="wheelBtn" title="Glücksrad des Tages">🎡<span class="badge"></span></button>
+
+  <div id="wheelModal">
+    <div class="wheel-panel">
+      <h2 style="margin:0 0 2px">🎡 Glücksrad des Tages</h2>
+      <div class="sub" id="wheelMsg" style="margin:0 0 8px">Dreh am Rad – einmal pro Tag!</div>
+      <div class="wheel-wrap">
+        <div class="pointer"></div>
+        <div class="wheel" id="wheel"></div>
+        <div class="hub">🎡</div>
+      </div>
+      <button class="btn-primary" id="spinBtn" style="width:100%;margin-top:6px">Drehen!</button>
+      <button class="btn-ghost" id="closeWheel" style="width:100%;margin-top:8px">Schließen</button>
+    </div>
+  </div>
+
+<script>
+(() => {
+  "use strict";
+
+  const TOTAL_LEVELS = 1000;
+  const TASKS_PER_LEVEL = 10;
+  const COINS_PER_TASK = 2;
+
+  // ---------- State (gespeichert) ----------
+  const SAVE_KEY = "mathsRiver.v1";
+  const DEFAULT_SETTINGS = { gemLimit: 11000, xpLimit: 11000, shopOn: true, gemShopOn: true, wheelSpins: 1 };
+  const defaultState = { coins: 0, gems: 0, xp: 0, unlocked: 1, stars: {}, completed: {}, ownedThemes: ["ozean"], activeTheme: "ozean", gemDay: null, gemsToday: 0, xpToday: 0, limitUntil: 0, wheelDay: null, wheelSpinsToday: 0, music: true, settings: Object.assign({}, DEFAULT_SETTINGS) };
+  let state = load();
+
+  function load() {
+    let s = null;
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (raw) s = Object.assign({}, defaultState, JSON.parse(raw));
+    } catch (e) {}
+    if (!s) s = JSON.parse(JSON.stringify(defaultState));
+    s.stars = Object.assign({}, s.stars);
+    s.completed = Object.assign({}, s.completed);
+    // Alle bereits freigeschalteten (= zuvor geschafften) Level als abgeschlossen markieren
+    for (let i = 1; i < s.unlocked; i++) s.completed[i] = true;
+    // Shop-Designs normalisieren
+    if (!Array.isArray(s.ownedThemes)) s.ownedThemes = ["ozean"];
+    if (!s.ownedThemes.includes("ozean")) s.ownedThemes.unshift("ozean");
+    if (!s.activeTheme) s.activeTheme = "ozean";
+    if (typeof s.xp !== "number") s.xp = 0;
+    if (typeof s.gems !== "number") s.gems = 0;
+    if (typeof s.wheelSpinsToday !== "number") s.wheelSpinsToday = 0;
+    s.settings = Object.assign({}, DEFAULT_SETTINGS, (s.settings && typeof s.settings === "object") ? s.settings : {});
+    return s;
+  }
+  function save() {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  // ---------- Hintergrundmusik (ruhige Melodie + Bass) ----------
+  const Music = (() => {
+    let ctx = null, master = null, on = false, running = false, timer = null, nextTime = 0, step = 0;
+    const bpm = 84, beat = 60 / bpm, stepDur = beat / 2;
+    const N = { C3:130.81, D3:146.83, E3:164.81, F3:174.61, G3:196.00, A3:220.00,
+                C4:261.63, D4:293.66, E4:329.63, F4:349.23, G4:392.00, A4:440.00, B4:493.88,
+                C5:523.25, D5:587.33, E5:659.25, G5:783.99, _: -1 };
+    const lead = [N.E5, N._, N.D5, N.C5, N.D5, N._, N.E5, N._,  N.G5, N._, N.E5, N.D5, N.C5, N._, N._, N._];
+    const bass = [N.C3, N.G3, N.A3, N.F3, N.C3, N.G3, N.F3, N.G3];
+
+    function ensure() {
+      if (ctx) return true;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return false;
+      ctx = new AC();
+      const comp = ctx.createDynamicsCompressor(); comp.connect(ctx.destination);
+      master = ctx.createGain(); master.gain.value = 0.0001; master.connect(comp);
+      return true;
+    }
+    function voice(freq, t, dur, vol, type) {
+      if (freq <= 0) return;
+      const o = ctx.createOscillator(); o.type = type; o.frequency.value = freq;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(master);
+      o.start(t); o.stop(t + dur + 0.05);
+    }
+    function schedule() {
+      const ahead = ctx.currentTime + 0.3;
+      while (nextTime < ahead) {
+        voice(lead[step % lead.length], nextTime, stepDur * 0.9, 0.16, "triangle");
+        if (step % 2 === 0) voice(bass[(step / 2) % bass.length], nextTime, beat * 0.9, 0.22, "sine");
+        nextTime += stepDur; step++;
+      }
+    }
+    function start() {
+      if (!ensure()) return;
+      if (ctx.state !== "running") ctx.resume();
+      if (!running) { running = true; nextTime = ctx.currentTime + 0.05; timer = setInterval(schedule, 50); }
+      master.gain.cancelScheduledValues(ctx.currentTime);
+      master.gain.setValueAtTime(Math.max(0.0001, master.gain.value), ctx.currentTime);
+      master.gain.exponentialRampToValueAtTime(0.4, ctx.currentTime + 0.4);
+      on = true;
+    }
+    function stop() {
+      on = false;
+      if (!ctx) return;
+      master.gain.cancelScheduledValues(ctx.currentTime);
+      master.gain.setValueAtTime(Math.max(0.0001, master.gain.value), ctx.currentTime);
+      master.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.3);
+    }
+    return { start, stop, playing: () => on };
+  })();
+
+  // ---------- DOM ----------
+  const $ = sel => document.querySelector(sel);
+  const screens = {
+    start: $("#start"), map: $("#map"), quiz: $("#quiz"), done: $("#done"),
+    arena: $("#arena"), arenaDone: $("#arenaDone")
+  };
+  const coinCount = $("#coinCount");
+
+  function show(name) {
+    Object.values(screens).forEach(s => s.classList.remove("active"));
+    screens[name].classList.add("active");
+    const hb = document.getElementById("hintBtn");
+    if (hb) hb.style.display = name === "quiz" ? "flex" : "none";
+  }
+  // Große Zahlen kompakt anzeigen (sonst sprengt es die Kopfzeile)
+  function formatCoins(n) {
+    if (!isFinite(n)) return "∞";
+    if (n < 1000) return String(Math.round(n));
+    if (n >= 1e24) {
+      return n.toExponential(2).replace(".", ",").replace("e+", "·10^").replace("e-", "·10^-");
+    }
+    const units = ["", "Tsd.", "Mio.", "Mrd.", "Bio.", "Brd.", "Trill.", "Trd."];
+    let u = 0, v = n;
+    while (v >= 1000 && u < units.length - 1) { v /= 1000; u++; }
+    const s = v < 10 ? v.toFixed(2) : v < 100 ? v.toFixed(1) : v.toFixed(0);
+    return s.replace(".", ",") + " " + units[u];
+  }
+  function updateCoins() { coinCount.textContent = formatCoins(state.coins); }
+
+  // ---------- Aufgaben-Generator ----------
+  const rnd = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+
+  // Schwierigkeit steigt mit dem Level
+  function makeTask(level) {
+    if (level <= 50) {
+      // Plus & Minus — wächst gleichmäßig mit jedem Level
+      const max = Math.round(8 + level * 2.3);         // Level 1 ≈ 10 … Level 50 ≈ 123
+      const min = Math.max(1, Math.round(max * 0.25)); // untere Grenze wächst mit
+
+      const plus = Math.random() < 0.5;
+      if (plus) {
+        const a = rnd(min, max), b = rnd(min, max);
+        return { text: `${a} + ${b}`, answer: a + b };
+      } else {
+        // Minus ohne negatives Ergebnis
+        let a = rnd(min, max), b = rnd(min, max);
+        if (b > a) [a, b] = [b, a];
+        return { text: `${a} − ${b}`, answer: a - b };
+      }
+    } else if (level <= 100) {
+      // Mal & Geteilt — Faktoren wachsen gleichmäßig mit jedem Level
+      const l = level - 50;                              // 1 … 50
+      const maxF = Math.min(12, Math.round(3 + l * 0.22)); // Level 51 ≈ 3 … Level 100 ≈ 12
+      const minF = Math.max(2, Math.floor(maxF / 2));      // untere Grenze wächst mit
+
+      const mult = Math.random() < 0.5;
+      if (mult) {
+        const a = rnd(minF, maxF), b = rnd(minF, maxF);
+        return { text: `${a} × ${b}`, answer: a * b };
+      } else {
+        // Geteilt — immer ganzzahlig
+        const b = rnd(minF, maxF);
+        const answer = rnd(minF, maxF);
+        const a = b * answer;
+        return { text: `${a} ÷ ${b}`, answer: answer };
+      }
+    } else {
+      // Ab Level 101: alle vier Rechenarten gemischt, wird immer schwerer
+      const l = level - 100;             // 1 … 900
+      const op = rnd(0, 3);              // 0 +, 1 −, 2 ×, 3 ÷
+      if (op <= 1) {
+        const max = Math.round(120 + l * 1.2);          // wächst weit über 100 hinaus
+        const min = Math.max(2, Math.round(max * 0.3));
+        if (op === 0) {
+          const a = rnd(min, max), b = rnd(min, max);
+          return { text: `${a} + ${b}`, answer: a + b };
+        }
+        let a = rnd(min, max), b = rnd(min, max);
+        if (b > a) [a, b] = [b, a];
+        return { text: `${a} − ${b}`, answer: a - b };
+      } else {
+        const maxF = Math.min(25, 12 + Math.floor(l / 45)); // Faktoren bis 25
+        const minF = Math.max(3, Math.floor(maxF / 2));
+        if (op === 2) {
+          const a = rnd(minF, maxF), b = rnd(minF, maxF);
+          return { text: `${a} × ${b}`, answer: a * b };
+        }
+        const b = rnd(minF, maxF);
+        const answer = rnd(minF, maxF);
+        const a = b * answer;
+        return { text: `${a} ÷ ${b}`, answer: answer };
+      }
+    }
+  }
+
+  function levelOp(level) {
+    if (level <= 50) return "➕ ➖";
+    if (level <= 100) return "✖️ ➗";
+    return "➕➖✖️➗";
+  }
+
+  // ---------- Level-Karte ----------
+  const lvlGrid = $("#lvlGrid");
+  function buildMap() {
+    lvlGrid.innerHTML = "";
+    for (let i = 1; i <= TOTAL_LEVELS; i++) {
+      const el = document.createElement("button");
+      el.className = "lvl";
+      const locked = i > state.unlocked;
+      const done = (state.stars[i] || 0) > 0 && i < state.unlocked;
+      if (locked) el.classList.add("locked");
+      else if (i === state.unlocked) el.classList.add("current");
+      else if (done) el.classList.add("done");
+
+      const op = document.createElement("span");
+      op.className = "op";
+      op.textContent = i <= 50 ? "+−" : i <= 100 ? "×÷" : "±×÷";
+
+      const num = document.createElement("span");
+      num.textContent = locked ? "🔒" : i;
+
+      el.appendChild(num);
+      el.appendChild(op);
+
+      if (state.stars[i]) {
+        const s = document.createElement("span");
+        s.className = "stars";
+        s.textContent = "✔ " + state.stars[i] + "/10";
+        el.appendChild(s);
+      }
+
+      if (!locked) el.addEventListener("click", () => startLevel(i));
+      lvlGrid.appendChild(el);
+    }
+    // zum aktuellen Level scrollen
+    const cur = lvlGrid.querySelector(".current");
+    if (cur) cur.scrollIntoView({ block: "center" });
+  }
+
+  // ---------- Quiz-Ablauf ----------
+  let cur = null; // { level, idx, correct, tasks[], typed }
+
+  function startLevel(level) {
+    clearTimeout(pending); // evtl. laufenden Übergang abbrechen
+    locked = false;
+    const tasks = [];
+    for (let i = 0; i < TASKS_PER_LEVEL; i++) tasks.push(makeTask(level));
+    cur = { level, idx: 0, correct: 0, tasks, typed: "", rewarded: !state.completed[level] };
+    renderTask();
+    show("quiz");
+  }
+
+  const qText = $("#qText");
+  const answerEl = $("#answer");
+  const feedback = $("#feedback");
+  const progBar = $("#progBar");
+  const lvlLabel = $("#lvlLabel");
+  const taskLabel = $("#taskLabel");
+  const skipBtn = $("#skipBtn");
+  const SKIP_COST = 250;
+  const SKIP_MAX_LEVEL = 70; // ab diesem Level kein Überspringen mehr
+
+  function renderTask() {
+    const t = cur.tasks[cur.idx];
+    qText.textContent = t.text + " = ?";
+    cur.typed = "";
+    answerEl.textContent = "?";
+    answerEl.className = "answer empty";
+    feedback.className = "feedback";
+    feedback.textContent = "";
+    lvlLabel.textContent = "Level " + cur.level + "  " + levelOp(cur.level) + (cur.rewarded ? "" : "  🔁");
+    taskLabel.textContent = "Aufgabe " + (cur.idx + 1) + " / " + TASKS_PER_LEVEL;
+    progBar.style.width = (cur.idx / TASKS_PER_LEVEL * 100) + "%";
+    cur.hintUsed = false;
+    hintBox.classList.remove("show");
+    hintBox.textContent = "";
+    updateHintBtn();
+    skipBtn.style.display = cur.level < SKIP_MAX_LEVEL ? "" : "none";
+  }
+
+  function typeKey(k) {
+    if (k === "del") {
+      cur.typed = cur.typed.slice(0, -1);
+    } else if (k === "ok") {
+      checkAnswer();
+      return;
+    } else {
+      if (cur.typed.length < 5) cur.typed += k;
+    }
+    if (cur.typed === "") {
+      answerEl.textContent = "?";
+      answerEl.classList.add("empty");
+    } else {
+      answerEl.textContent = cur.typed;
+      answerEl.classList.remove("empty");
+    }
+  }
+
+  let locked = false;   // verhindert Doppel-Eingabe während Animation
+  let pending = null;   // laufender Übergang zur nächsten Aufgabe
+  function checkAnswer() {
+    if (locked) return;
+    if (cur.typed === "") return;
+    const val = parseInt(cur.typed, 10);
+    const t = cur.tasks[cur.idx];
+    locked = true;
+
+    if (val === t.answer) {
+      cur.correct++;
+      if (cur.rewarded) {
+        state.coins += COINS_PER_TASK;
+        updateCoins();
+        spawnCoin();
+      }
+      save();
+      answerEl.classList.add("good", "flash-good");
+      feedback.textContent = "Richtig! 🎉";
+      feedback.className = "feedback show good";
+      pending = setTimeout(() => {
+        nextTask();
+        locked = false;
+      }, 700);
+    } else {
+      // Eingabe des Spielers bleibt stehen, Feld wird rot, Lösung darunter
+      answerEl.classList.add("wrong", "flash-bad");
+      feedback.textContent = "Falsch! Richtig wäre: " + t.answer;
+      feedback.className = "feedback show bad";
+      pending = setTimeout(() => {
+        nextTask();
+        locked = false;
+      }, 1600);
+    }
+  }
+
+  function nextTask() {
+    cur.idx++;
+    if (cur.idx >= TASKS_PER_LEVEL) {
+      finishLevel();
+    } else {
+      renderTask();
+    }
+  }
+
+  function finishLevel() {
+    progBar.style.width = "100%";
+    // Sterne speichern (beste Leistung)
+    const prev = state.stars[cur.level] || 0;
+    if (cur.correct > prev) state.stars[cur.level] = cur.correct;
+    // nächstes Level freischalten
+    if (cur.level === state.unlocked && cur.level < TOTAL_LEVELS) {
+      state.unlocked = cur.level + 1;
+    }
+    // Bonus für das erstmalige Schaffen von Level 100
+    let bonus = 0;
+    if (cur.rewarded && cur.level === 100) {
+      bonus = 1000;
+      state.coins += bonus;
+      updateCoins();
+    }
+    state.completed[cur.level] = true; // Level gilt nun als abgeschlossen
+    state.xp += XP_PER_LEVEL;          // Rangpunkte fürs gelöste Level
+    save();
+    updateRank();
+
+    if (!cur.rewarded) {
+      $("#doneReward").textContent = "🔁 Wiederholung – keine Münzen";
+    } else if (bonus > 0) {
+      $("#doneReward").textContent = "+" + (cur.correct * COINS_PER_TASK) + " 🪙  +  🏅 " + bonus + " Bonus!";
+    } else {
+      $("#doneReward").textContent = "+" + (cur.correct * COINS_PER_TASK) + " 🪙";
+    }
+    $("#doneStats").textContent = cur.correct + " von " + TASKS_PER_LEVEL + " richtig";
+    $("#doneTitle").textContent = cur.level >= TOTAL_LEVELS
+      ? "🎉 Alle Level geschafft!"
+      : "Level " + cur.level + " geschafft!";
+    $("#doneNext").style.display = cur.level >= TOTAL_LEVELS ? "none" : "";
+    show("done");
+  }
+
+  function skipLevel() {
+    if (!cur || cur.level >= SKIP_MAX_LEVEL) return;
+    if (state.coins < SKIP_COST) {
+      feedback.textContent = "🙁 Du brauchst " + SKIP_COST + " 🪙 zum Überspringen.";
+      feedback.className = "feedback show bad";
+      return;
+    }
+    if (!confirm("Dieses Level für " + SKIP_COST + " 🪙 überspringen?")) return;
+    state.coins -= SKIP_COST;
+    state.completed[cur.level] = true; // gilt als erledigt (keine Münzen verdient)
+    if (cur.level === state.unlocked && cur.level < TOTAL_LEVELS) state.unlocked = cur.level + 1;
+    save();
+    updateCoins();
+    clearTimeout(pending);
+    locked = false;
+    const next = cur.level + 1;
+    if (next <= TOTAL_LEVELS) startLevel(next);
+    else { buildMap(); show("map"); }
+  }
+
+  // ---------- Münz-Effekt ----------
+  function spawnCoin() {
+    const rect = answerEl.getBoundingClientRect();
+    const c = document.createElement("div");
+    c.className = "floatcoin";
+    c.textContent = "+2 🪙";
+    c.style.left = (rect.left + rect.width / 2 - 24) + "px";
+    c.style.top = (rect.top - 10) + "px";
+    document.body.appendChild(c);
+    setTimeout(() => c.remove(), 1000);
+  }
+
+  // ---------- Blasen ----------
+  function spawnBubbles() {
+    for (let i = 0; i < 14; i++) {
+      const b = document.createElement("div");
+      b.className = "bubble";
+      const size = rnd(6, 26);
+      b.style.width = size + "px";
+      b.style.height = size + "px";
+      b.style.left = rnd(0, 100) + "vw";
+      b.style.animationDuration = rnd(6, 16) + "s";
+      b.style.animationDelay = (-rnd(0, 12)) + "s";
+      document.body.appendChild(b);
+    }
+  }
+
+  // ---------- Musik-Steuerung ----------
+  const musicBtn = $("#musicBtn");
+  function updateMusicBtn() {
+    const playing = Music.playing();
+    musicBtn.textContent = playing ? "🎵" : "🔇";
+    musicBtn.classList.toggle("off", !playing);
+    musicBtn.title = playing ? "Musik aus" : "Musik an";
+  }
+  function resumeMusic() { if (state.music && !Music.playing()) { Music.start(); updateMusicBtn(); } }
+  musicBtn.addEventListener("click", () => {
+    if (Music.playing()) { Music.stop(); state.music = false; }
+    else { Music.start(); state.music = true; }
+    save();
+    updateMusicBtn();
+  });
+
+  // ---------- Events ----------
+  $("#playBtn").addEventListener("click", () => {
+    resumeMusic();
+    buildMap(); show("map");
+  });
+  $("#backHome").addEventListener("click", () => show("start"));
+  $("#quitQuiz").addEventListener("click", () => { buildMap(); show("map"); });
+  skipBtn.addEventListener("click", skipLevel);
+  $("#doneMap").addEventListener("click", () => { buildMap(); show("map"); });
+  $("#doneNext").addEventListener("click", () => {
+    const next = cur.level + 1;
+    if (next <= TOTAL_LEVELS) startLevel(next);
+    else { buildMap(); show("map"); }
+  });
+
+  // Nummernblock-Klicks
+  document.querySelectorAll(".key").forEach(btn => {
+    btn.addEventListener("click", () => typeKey(btn.dataset.k));
+  });
+
+  // Tastatur-Unterstützung
+  document.addEventListener("keydown", e => {
+    if (!screens.quiz.classList.contains("active")) return;
+    if (e.key >= "0" && e.key <= "9") typeKey(e.key);
+    else if (e.key === "Backspace") typeKey("del");
+    else if (e.key === "Enter") typeKey("ok");
+  });
+
+  // ---------- Shop: Wasser-Designs ----------
+  const THEMES = [
+    { id: "ozean",          name: "Ozean",            ico: "🌊", price: 0,
+      bg: "linear-gradient(180deg, #90e0ef 0%, #48cae4 25%, #1e6091 70%, #0a3d62 100%)", wave: "none" },
+    { id: "tropisch",       name: "Tropische Lagune", ico: "🏝️", price: 100,
+      bg: "linear-gradient(180deg, #b9fbc0 0%, #48cae4 30%, #0096c7 70%, #023e8a 100%)", wave: "hue-rotate(-25deg) saturate(1.25)" },
+    { id: "dschungel",      name: "Dschungel-Fluss",  ico: "🌿", price: 150,
+      bg: "linear-gradient(180deg, #d8f3dc 0%, #74c69d 30%, #40916c 70%, #1b4332 100%)", wave: "hue-rotate(-65deg) saturate(1.2)" },
+    { id: "sonnenuntergang", name: "Sonnenuntergang", ico: "🌅", price: 200,
+      bg: "linear-gradient(180deg, #ffd6a5 0%, #ff9e7d 25%, #cd6b8b 60%, #4a3a6b 100%)", wave: "hue-rotate(165deg) saturate(1.3)" },
+    { id: "eismeer",        name: "Eismeer",          ico: "🧊", price: 250,
+      bg: "linear-gradient(180deg, #ffffff 0%, #caf0f8 30%, #90e0ef 60%, #48cae4 100%)", wave: "brightness(1.3) saturate(0.7)" },
+    { id: "mitternacht",    name: "Mitternacht",      ico: "🌙", price: 300,
+      bg: "linear-gradient(180deg, #1b2a4a 0%, #16213e 40%, #0f1626 75%, #05080f 100%)", wave: "brightness(0.55) saturate(1.1)" },
+    { id: "korallenriff",   name: "Korallenriff",     ico: "🪸", price: 350,
+      bg: "linear-gradient(180deg, #ffb3c1 0%, #ff8fab 25%, #48cae4 65%, #0096c7 100%)", wave: "hue-rotate(150deg) saturate(1.4) brightness(1.05)" },
+    { id: "zuckerwatte",    name: "Zuckerwatte",      ico: "🍬", price: 400,
+      bg: "linear-gradient(180deg, #ffc8dd 0%, #ffafcc 25%, #cdb4db 60%, #bde0fe 100%)", wave: "hue-rotate(120deg) saturate(1.3) brightness(1.1)" },
+    { id: "kirschbluete",   name: "Kirschblüte",      ico: "🌸", price: 450,
+      bg: "linear-gradient(180deg, #ffe5ec 0%, #ffc2d1 30%, #ff8fab 65%, #c9184a 100%)", wave: "hue-rotate(130deg) saturate(1.3) brightness(1.1)" },
+    { id: "lavafluss",      name: "Lavafluss",        ico: "🌋", price: 500,
+      bg: "linear-gradient(180deg, #ffd166 0%, #f3722c 30%, #d00000 70%, #6a040f 100%)", wave: "hue-rotate(140deg) saturate(1.6) brightness(1.1)" },
+    { id: "karibik",        name: "Karibik-Strand",   ico: "🏖️", price: 550,
+      bg: "linear-gradient(180deg, #f6e7c1 0%, #7be0e0 30%, #00b4d8 65%, #0077b6 100%)", wave: "hue-rotate(-15deg) saturate(1.3) brightness(1.1)" },
+    { id: "polarlicht",     name: "Polarlicht",       ico: "🌌", price: 600,
+      bg: "linear-gradient(180deg, #03071e 0%, #1b3a4b 25%, #2a9d8f 55%, #6a4c93 85%, #03071e 100%)", wave: "hue-rotate(-50deg) saturate(1.5) brightness(1.1)" },
+    { id: "gewitter",       name: "Gewittersturm",    ico: "⚡", price: 700,
+      bg: "linear-gradient(180deg, #495057 0%, #343a40 35%, #1d3557 70%, #0b132b 100%)", wave: "saturate(1.4) brightness(1.15) hue-rotate(10deg)" },
+    { id: "regenbogen",     name: "Regenbogen-See",   ico: "🌈", price: 800,
+      bg: "linear-gradient(180deg, #ff99c8 0%, #fcf6bd 25%, #a9def9 55%, #d0f4de 80%, #9b5de5 100%)", wave: "hue-rotate(80deg) saturate(1.8)" },
+    { id: "amethyst",       name: "Amethyst-See",     ico: "💜", price: 900,
+      bg: "linear-gradient(180deg, #e0aaff 0%, #c77dff 25%, #9d4edd 60%, #3c096c 100%)", wave: "hue-rotate(80deg) saturate(1.4)" },
+    { id: "schokofluss",    name: "Schokofluss",      ico: "🍫", price: 1000,
+      bg: "linear-gradient(180deg, #e6ccb2 0%, #b08968 30%, #7f5539 65%, #3a2417 100%)", wave: "sepia(0.8) saturate(1.3) brightness(0.9)" },
+    { id: "goldfluss",      name: "Goldfluss",        ico: "✨", price: 1200,
+      bg: "linear-gradient(180deg, #fff3b0 0%, #ffd60a 25%, #f5a300 60%, #9c6644 100%)", wave: "hue-rotate(180deg) saturate(1.6) brightness(1.2)" },
+    { id: "neoncyber",      name: "Neon-Cyber",       ico: "🌑", price: 1500,
+      bg: "linear-gradient(180deg, #240046 0%, #5a189a 30%, #ff006e 65%, #0a0a23 100%)", wave: "hue-rotate(220deg) saturate(2) brightness(1.2)" },
+    { id: "kristall",       name: "Kristallsee",      ico: "💎", price: 1800,
+      bg: "linear-gradient(180deg, #ffffff 0%, #e0fbfc 25%, #98f5e1 55%, #48cae4 100%)", wave: "brightness(1.4) saturate(0.6)" },
+    { id: "sternenmeer",    name: "Sternenmeer",      ico: "☄️", price: 2000,
+      bg: "linear-gradient(180deg, #10002b 0%, #240046 30%, #3c096c 60%, #5a189a 85%, #10002b 100%)", wave: "hue-rotate(60deg) saturate(1.6) brightness(0.9)" },
+  ];
+
+  // Zusätzliche, automatisch erzeugte Wasser-Designs — füllt bis insgesamt 200 auf
+  (function addMoreThemes() {
+    const nouns = ["See","Fluss","Meer","Lagune","Bucht","Strom","Welle","Tiefe","Teich","Ozean","Quelle","Sund","Flut","Brandung"];
+    const icons = ["🌊","💧","🐬","🐠","🐟","🐳","🐋","🦈","🐙","🦑","🪼","🐚","⛵","🚤","🏄","🧜","🫧","🏝️","🪸","🌀"];
+    const colorName = h => {
+      if (h < 15 || h >= 345) return "Rubin";
+      if (h < 40)  return "Orange";
+      if (h < 65)  return "Bernstein";
+      if (h < 95)  return "Limetten";
+      if (h < 150) return "Smaragd";
+      if (h < 175) return "Türkis";
+      if (h < 200) return "Azur";
+      if (h < 240) return "Saphir";
+      if (h < 270) return "Indigo";
+      if (h < 300) return "Violett";
+      if (h < 325) return "Magenta";
+      return "Rosen";
+    };
+    const used = new Set(THEMES.map(t => t.name));
+    const target = 200 - THEMES.length;
+    for (let i = 0; i < target; i++) {
+      const hue = Math.round((i * 137.508) % 360); // goldener Winkel = gute Farbverteilung
+      const hue2 = (hue + 35) % 360;
+      const bg = "linear-gradient(180deg, hsl(" + hue + ",80%,82%) 0%, hsl(" + hue +
+        ",72%,55%) 35%, hsl(" + hue2 + ",68%,36%) 70%, hsl(" + hue2 + ",72%,18%) 100%)";
+      const wave = "hue-rotate(" + Math.round(hue - 205) + "deg) saturate(1.2)"; // Wellen-Basis ist bläulich (~205°)
+      let name = colorName(hue) + "-" + nouns[i % nouns.length];
+      if (used.has(name)) { let n = 2; while (used.has(name + " " + n)) n++; name += " " + n; }
+      used.add(name);
+      THEMES.push({ id: "gen" + i, name, ico: icons[i % icons.length], price: 2200 + i * 50, bg, wave });
+    }
+  })();
+
+  const shopBtn   = $("#shopBtn");
+  const shopModal = $("#shopModal");
+  const shopList  = $("#shopList");
+  const shopMsg   = $("#shopMsg");
+
+  function applyTheme(id) {
+    const t = THEMES.find(x => x.id === id) || THEMES[0];
+    document.getElementById("water").style.background = t.bg;
+    document.querySelectorAll(".wave").forEach(w => w.style.filter = t.wave);
+  }
+
+  function renderShop() {
+    shopList.innerHTML = "";
+    THEMES.forEach(t => {
+      const owned  = state.ownedThemes.includes(t.id);
+      const active = state.activeTheme === t.id;
+
+      const item = document.createElement("div");
+      item.className = "shop-item";
+
+      const sw = document.createElement("div");
+      sw.className = "shop-swatch";
+      sw.style.background = t.bg;
+      sw.textContent = t.ico;
+
+      const info = document.createElement("div");
+      info.className = "shop-info";
+      info.innerHTML = '<div class="shop-name">' + t.name + '</div>' +
+        '<div class="shop-price">' + (t.price === 0 ? "Gratis" : t.price + " 🪙") + '</div>';
+
+      const btn = document.createElement("button");
+      btn.className = "shop-buy";
+      if (active) { btn.textContent = "Aktiv ✓"; btn.classList.add("active"); }
+      else if (owned) { btn.textContent = "Auswählen"; btn.classList.add("owned"); }
+      else if (state.coins < t.price) { btn.textContent = t.price + " 🪙"; btn.classList.add("locked"); }
+      else { btn.textContent = "Kaufen"; }
+      btn.addEventListener("click", () => handleShop(t));
+
+      item.appendChild(sw);
+      item.appendChild(info);
+      item.appendChild(btn);
+      shopList.appendChild(item);
+    });
+  }
+
+  function handleShop(t) {
+    if (state.activeTheme === t.id) return;
+    if (state.ownedThemes.includes(t.id)) {
+      state.activeTheme = t.id;
+      applyTheme(t.id);
+      save();
+      renderShop();
+      shopMsg.textContent = "✓ " + t.name + " ausgewählt!";
+      return;
+    }
+    if (state.coins < t.price) {
+      shopMsg.textContent = "🙁 Nicht genug Münzen für " + t.name + " (" + t.price + " 🪙).";
+      return;
+    }
+    state.coins -= t.price;
+    state.ownedThemes.push(t.id);
+    state.activeTheme = t.id;
+    applyTheme(t.id);
+    save();
+    updateCoins();
+    renderShop();
+    shopMsg.textContent = "🎉 " + t.name + " gekauft & aktiviert!";
+  }
+
+  shopBtn.addEventListener("click", () => {
+    shopMsg.textContent = "Kaufe neue Wasser-Designs mit deinen Münzen!";
+    renderShop();
+    shopModal.classList.add("open");
+  });
+  $("#closeShop").addEventListener("click", () => shopModal.classList.remove("open"));
+  shopModal.addEventListener("click", e => { if (e.target === shopModal) shopModal.classList.remove("open"); });
+
+  // ---------- Tipp-Glühbirne ----------
+  const HINT_COST = 70;
+  const hintBtn = $("#hintBtn");
+  const hintBox = $("#hintBox");
+
+  function updateHintBtn() {
+    if (!cur) return;
+    hintBtn.classList.toggle("spent", !!cur.hintUsed);
+    hintBtn.classList.toggle("glow", !cur.hintUsed && state.coins >= HINT_COST);
+  }
+
+  function buyHint() {
+    if (!cur || !screens.quiz.classList.contains("active")) return;
+    if (cur.hintUsed) return;
+    if (state.coins < HINT_COST) {
+      hintBox.textContent = "🙁 Du brauchst " + HINT_COST + " 🪙 für einen Tipp.";
+      hintBox.classList.add("show");
+      return;
+    }
+    state.coins -= HINT_COST;
+    cur.hintUsed = true;
+    save();
+    updateCoins();
+    updateHintBtn();
+
+    const ans = cur.tasks[cur.idx].answer;
+    const low = Math.floor(ans / 10) * 10;
+    const high = low + 9;
+    const parity = ans % 2 === 0 ? "gerade" : "ungerade";
+    hintBox.textContent = "💡 Tipp: Die Lösung ist " + parity +
+      " und liegt zwischen " + low + " und " + high + ".";
+    hintBox.classList.add("show");
+  }
+
+  hintBtn.addEventListener("click", buyHint);
+
+  // ---------- Glücksrad des Tages ----------
+  const wheelValues = [10, 5, 25, 50, 15, 100, 20, 30]; // Münzen pro Feld (im Uhrzeigersinn)
+  const wheelBtn   = $("#wheelBtn");
+  const wheelModal = $("#wheelModal");
+  const wheelEl    = $("#wheel");
+  const wheelMsg   = $("#wheelMsg");
+  const spinBtn    = $("#spinBtn");
+  let wheelBuilt = false, wheelRotation = 0, spinning = false;
+
+  function todayStr() {
+    const d = new Date();
+    return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+  }
+  function ensureWheelDay() {
+    const t = todayStr();
+    if (state.wheelDay !== t) { state.wheelDay = t; state.wheelSpinsToday = 0; save(); }
+  }
+  function spinsLeft() { ensureWheelDay(); return Math.max(0, state.settings.wheelSpins - state.wheelSpinsToday); }
+  function spinAvailable() { return spinsLeft() > 0; }
+
+  function updateWheelBtn() {
+    wheelBtn.classList.toggle("available", spinAvailable());
+  }
+
+  function buildWheelLabels() {
+    if (wheelBuilt) return;
+    const R = 92; // Abstand der Zahlen vom Mittelpunkt
+    wheelValues.forEach((v, i) => {
+      const ang = (i * 45 + 22.5) * Math.PI / 180; // Mitte des Segments
+      const x = 130 + R * Math.sin(ang);
+      const y = 130 - R * Math.cos(ang);
+      const lab = document.createElement("div");
+      lab.className = "lab";
+      lab.style.left = x + "px";
+      lab.style.top = y + "px";
+      lab.innerHTML = v + "<br><small>🪙</small>";
+      wheelEl.appendChild(lab);
+    });
+    wheelBuilt = true;
+  }
+
+  function refreshWheelState() {
+    const left = spinsLeft();
+    if (left > 0) {
+      wheelMsg.textContent = "Drehungen heute: " + left + "/" + state.settings.wheelSpins;
+      spinBtn.textContent = "Drehen!";
+      spinBtn.classList.remove("spent");
+    } else {
+      wheelMsg.textContent = "Heute keine Drehungen mehr – komm morgen wieder! 🌙";
+      spinBtn.textContent = "Morgen wieder!";
+      spinBtn.classList.add("spent");
+    }
+  }
+
+  function openWheel() {
+    buildWheelLabels();
+    refreshWheelState();
+    wheelModal.classList.add("open");
+  }
+  function closeWheel() { wheelModal.classList.remove("open"); }
+
+  function spin() {
+    if (spinning || !spinAvailable()) return;
+    spinning = true;
+    spinBtn.classList.add("spent");
+    spinBtn.textContent = "Dreht …";
+    wheelMsg.textContent = "Viel Glück! 🤞";
+
+    const i = Math.floor(Math.random() * wheelValues.length);
+    const centerI = i * 45 + 22.5;
+    const current = ((wheelRotation % 360) + 360) % 360;
+    const want = ((360 - centerI) % 360 + 360) % 360;
+    let delta = want - current;
+    if (delta < 0) delta += 360;
+    wheelRotation += 5 * 360 + delta; // 5 volle Umdrehungen + Ziel
+    wheelEl.style.transform = "rotate(" + wheelRotation + "deg)";
+
+    setTimeout(() => {
+      const win = wheelValues[i];
+      state.coins += win;
+      ensureWheelDay();
+      state.wheelSpinsToday++;
+      save();
+      updateCoins();
+      updateWheelBtn();
+      const left = spinsLeft();
+      wheelMsg.textContent = "🎉 Du hast " + win + " 🪙 gewonnen!" + (left > 0 ? " (noch " + left + " Drehungen)" : "");
+      spinBtn.textContent = left > 0 ? "Nochmal drehen!" : "Morgen wieder!";
+      if (left > 0) spinBtn.classList.remove("spent");
+      spinning = false;
+    }, 4800);
+  }
+
+  wheelBtn.addEventListener("click", openWheel);
+  $("#closeWheel").addEventListener("click", closeWheel);
+  wheelModal.addEventListener("click", e => { if (e.target === wheelModal) closeWheel(); });
+  spinBtn.addEventListener("click", spin);
+
+  // ---------- Spiele-Menü ----------
+  const GAMES = [
+    { id: "river",     ico: "🌊", name: "Maths River",     desc: "100 Level: Plus, Minus, Mal & Geteilt" },
+    { id: "blitz",     ico: "⚡", name: "Blitzrechnen",     desc: "So viele Aufgaben wie möglich in 60 Sek." },
+    { id: "truefalse", ico: "✓",  name: "Wahr oder Falsch", desc: "Stimmt die Rechnung? Schnell tippen!" },
+    { id: "sequence",  ico: "🔢", name: "Zahlenreihe",      desc: "Welche Zahl fehlt in der Reihe?" },
+    { id: "compare",   ico: "⚖️", name: "Größer oder Kleiner", desc: "Welches Ergebnis ist größer? (< = >)" },
+    { id: "target",    ico: "🎯", name: "Ergebnis-Jagd",    desc: "Welche Rechnung ergibt die gesuchte Zahl?" },
+  ];
+  const gamesBtn   = $("#gamesBtn");
+  const gamesModal = $("#gamesModal");
+  const gamesList  = $("#gamesList");
+
+  function openGames() {
+    gamesList.innerHTML = "";
+    GAMES.forEach(g => {
+      const item = document.createElement("div");
+      item.className = "shop-item";
+
+      const sw = document.createElement("div");
+      sw.className = "shop-swatch";
+      sw.style.background = "linear-gradient(180deg, #48cae4, #1e6091)";
+      sw.textContent = g.ico;
+
+      const info = document.createElement("div");
+      info.className = "shop-info";
+      info.innerHTML = '<div class="shop-name">' + g.name + '</div>' +
+        '<div class="shop-price" style="color:#cfe8ef">' + g.desc + '</div>';
+
+      const btn = document.createElement("button");
+      btn.className = "shop-buy";
+      btn.textContent = "Spielen";
+      btn.addEventListener("click", () => {
+        gamesModal.classList.remove("open");
+        resumeMusic();
+        if (g.id === "river") { buildMap(); show("map"); }
+        else startArena(g.id);
+      });
+
+      item.appendChild(sw); item.appendChild(info); item.appendChild(btn);
+      gamesList.appendChild(item);
+    });
+    gamesModal.classList.add("open");
+  }
+
+  gamesBtn.addEventListener("click", openGames);
+  $("#closeGames").addEventListener("click", () => gamesModal.classList.remove("open"));
+  gamesModal.addEventListener("click", e => { if (e.target === gamesModal) gamesModal.classList.remove("open"); });
+
+  // ---------- Mini-Spiele: Blitzrechnen & Wahr oder Falsch ----------
+  function shuffle(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+  function arenaTask() {
+    const op = rnd(0, 3);
+    let a, b, answer, sym;
+    if (op === 0)      { a = rnd(2, 30); b = rnd(2, 30); answer = a + b; sym = "+"; }
+    else if (op === 1) { a = rnd(2, 40); b = rnd(2, a);  answer = a - b; sym = "−"; }
+    else if (op === 2) { a = rnd(2, 10); b = rnd(2, 10); answer = a * b; sym = "×"; }
+    else               { b = rnd(2, 10); answer = rnd(2, 10); a = b * answer; sym = "÷"; }
+    return { text: a + " " + sym + " " + b, answer };
+  }
+  function distractors(ans) {
+    const set = new Set([ans]);
+    const out = [];
+    let guard = 0;
+    while (out.length < 3 && guard++ < 60) {
+      const d = ans + rnd(1, 6) * (Math.random() < 0.5 ? -1 : 1);
+      if (d >= 0 && !set.has(d)) { set.add(d); out.push(d); }
+    }
+    let k = 1;
+    while (out.length < 3) { if (!set.has(ans + k)) { set.add(ans + k); out.push(ans + k); } k++; }
+    return out;
+  }
+
+  // Zahlenreihe: eine Zahl in einer Folge fehlt
+  function seqTask() {
+    const step = rnd(1, 6);
+    const start = rnd(1, 9);
+    const len = 5;
+    const missing = rnd(1, len - 2); // nicht ganz vorne/hinten
+    const terms = [];
+    for (let i = 0; i < len; i++) terms.push(start + i * step);
+    const answer = terms[missing];
+    const text = terms.map((t, i) => i === missing ? "?" : t).join(", ");
+    return { text, answer };
+  }
+
+  // Größer oder Kleiner: zwei Rechnungen vergleichen
+  function compareTask() {
+    const e1 = arenaTask();
+    let e2;
+    if (Math.random() < 0.22 && e1.answer >= 2) {        // ab und zu gleich machen
+      const x = rnd(1, e1.answer - 1);
+      e2 = { text: x + " + " + (e1.answer - x), answer: e1.answer };
+    } else {
+      e2 = arenaTask();
+    }
+    const rel = e1.answer > e2.answer ? ">" : e1.answer < e2.answer ? "<" : "=";
+    return { text: e1.text + "   ?   " + e2.text, rel };
+  }
+
+  // Ergebnis-Jagd: welche Rechnung ergibt die Zielzahl?
+  function targetTask() {
+    const correct = arenaTask();
+    const target = correct.answer;
+    const seen = new Set([target]);
+    const options = [correct.text];
+    let guard = 0;
+    while (options.length < 4 && guard++ < 80) {
+      const e = arenaTask();
+      if (!seen.has(e.answer)) { seen.add(e.answer); options.push(e.text); }
+    }
+    while (options.length < 4) options.push(arenaTask().text);
+    return { target, correctText: correct.text, options: shuffle(options) };
+  }
+
+  const ARENA_TIME = 60;
+  let arena = null, arenaTimerId = null;
+  const arenaTitle   = $("#arenaTitle");
+  const arenaScore   = $("#arenaScore");
+  const arenaBar     = $("#arenaBar");
+  const arenaTimerEl = $("#arenaTimer");
+  const arenaQ       = $("#arenaQ");
+  const arenaOptions = $("#arenaOptions");
+
+  const ARENA_TITLES = {
+    blitz: "⚡ Blitzrechnen", truefalse: "✓✗ Wahr oder Falsch",
+    sequence: "🔢 Zahlenreihe", compare: "⚖️ Größer oder Kleiner", target: "🎯 Ergebnis-Jagd"
+  };
+  function startArena(mode) {
+    clearInterval(arenaTimerId);
+    arena = { mode, correct: 0, coins: 0, timeLeft: ARENA_TIME, busy: false };
+    arenaTitle.textContent = ARENA_TITLES[mode] || "Mini-Spiel";
+    arenaScore.textContent = "0 Punkte";
+    arenaTimerEl.textContent = ARENA_TIME;
+    arenaBar.style.width = "100%";
+    show("arena");
+    nextArenaQuestion();
+    arenaTimerId = setInterval(() => {
+      arena.timeLeft--;
+      arenaTimerEl.textContent = arena.timeLeft;
+      arenaBar.style.width = (arena.timeLeft / ARENA_TIME * 100) + "%";
+      if (arena.timeLeft <= 0) endArena();
+    }, 1000);
+  }
+
+  function nextArenaQuestion() {
+    if (!arena || arena.timeLeft <= 0) return;
+    arenaOptions.innerHTML = "";
+    arenaOptions.classList.remove("three");
+
+    const opt = (label, isCorrect) => {
+      const b = document.createElement("button");
+      b.className = "arena-opt";
+      b.textContent = label;
+      b.addEventListener("click", () => handleArena(isCorrect, b));
+      return b;
+    };
+
+    if (arena.mode === "blitz") {
+      const t = arenaTask();
+      arenaQ.textContent = t.text + " = ?";
+      shuffle([t.answer, ...distractors(t.answer)]).forEach(v => arenaOptions.appendChild(opt(v, v === t.answer)));
+
+    } else if (arena.mode === "sequence") {
+      const t = seqTask();
+      arenaQ.textContent = t.text;
+      shuffle([t.answer, ...distractors(t.answer)]).forEach(v => arenaOptions.appendChild(opt(v, v === t.answer)));
+
+    } else if (arena.mode === "compare") {
+      const t = compareTask();
+      arenaQ.textContent = t.text;
+      arenaOptions.classList.add("three");
+      arenaOptions.appendChild(opt("<", t.rel === "<"));
+      arenaOptions.appendChild(opt("=", t.rel === "="));
+      arenaOptions.appendChild(opt(">", t.rel === ">"));
+
+    } else if (arena.mode === "target") {
+      const t = targetTask();
+      arenaQ.textContent = "Welche Rechnung ergibt " + t.target + "?";
+      t.options.forEach(txt => arenaOptions.appendChild(opt(txt, txt === t.correctText)));
+
+    } else { // Wahr oder Falsch
+      const t = arenaTask();
+      const showCorrect = Math.random() < 0.5;
+      let shown = t.answer;
+      if (!showCorrect) {
+        shown = t.answer + rnd(1, 5) * (Math.random() < 0.5 ? -1 : 1);
+        if (shown < 0) shown = t.answer + rnd(1, 5);
+        if (shown === t.answer) shown = t.answer + 1;
+      }
+      const truth = (shown === t.answer);
+      arenaQ.textContent = t.text + " = " + shown;
+      arena.yesBtn = opt("✓ Richtig (R)", truth);
+      arena.noBtn  = opt("✗ Falsch (F)", !truth);
+      arenaOptions.appendChild(arena.yesBtn);
+      arenaOptions.appendChild(arena.noBtn);
+    }
+  }
+
+  function handleArena(isCorrect, btn) {
+    if (!arena || arena.busy || arena.timeLeft <= 0) return;
+    arena.busy = true;
+    if (isCorrect) {
+      arena.correct++;
+      arena.coins++;
+      state.coins++;
+      updateCoins();
+      save();
+      btn.classList.add("good");
+    } else {
+      btn.classList.add("bad");
+    }
+    arenaScore.textContent = arena.correct + " Punkte";
+    setTimeout(() => {
+      if (!arena) return;
+      arena.busy = false;
+      nextArenaQuestion();
+    }, isCorrect ? 220 : 550);
+  }
+
+  function endArena() {
+    clearInterval(arenaTimerId);
+    if (!arena) return;
+    arena.timeLeft = 0;
+    $("#arenaReward").textContent = "+" + arena.coins + " 🪙";
+    $("#arenaStats").textContent = arena.correct + " richtig";
+    $("#arenaDoneTitle").textContent = "⏱️ Zeit um!";
+    show("arenaDone");
+  }
+
+  $("#arenaQuit").addEventListener("click", () => { clearInterval(arenaTimerId); arena = null; show("start"); });
+  $("#arenaAgain").addEventListener("click", () => { if (arena) startArena(arena.mode); });
+  $("#arenaToMenu").addEventListener("click", () => { show("start"); openGames(); });
+
+  // Tastatur für „Wahr oder Falsch": R = Richtig, F = Falsch
+  document.addEventListener("keydown", e => {
+    if (!arena || arena.mode !== "truefalse" || !screens.arena.classList.contains("active")) return;
+    const k = e.key.toLowerCase();
+    if (k === "r" && arena.yesBtn) arena.yesBtn.click();
+    else if (k === "f" && arena.noBtn) arena.noBtn.click();
+  });
+
+  // ---------- Rangliste (XP & Ränge) ----------
+  const RANKS = [
+    { xp: 0,     ico: "🥚", name: "Fischei" },
+    { xp: 20,    ico: "🐟", name: "Kaulquappe" },
+    { xp: 50,    ico: "🐠", name: "Kleiner Fisch" },
+    { xp: 90,    ico: "🐡", name: "Kugelfisch" },
+    { xp: 150,   ico: "🦐", name: "Garnele" },
+    { xp: 230,   ico: "🦑", name: "Tintenfisch" },
+    { xp: 330,   ico: "🐙", name: "Krake" },
+    { xp: 450,   ico: "🐢", name: "Meeresschildkröte" },
+    { xp: 600,   ico: "🦈", name: "Hai" },
+    { xp: 780,   ico: "🐬", name: "Delfin" },
+    { xp: 1000,  ico: "🐳", name: "Wal" },
+    { xp: 1300,  ico: "🧜", name: "Meermensch" },
+    { xp: 1650,  ico: "👑", name: "Wasserkönig" },
+    { xp: 2100,  ico: "🌊", name: "Wellenmeister" },
+    { xp: 2700,  ico: "🐉", name: "Seedrache" },
+    { xp: 3400,  ico: "🔱", name: "Poseidon" },
+    { xp: 4300,  ico: "🌀", name: "Mahlstrom-Meister" },
+    { xp: 5400,  ico: "⚓", name: "Admiral der Tiefe" },
+    { xp: 6800,  ico: "🏝️", name: "Ozean-Herrscher" },
+    { xp: 8500,  ico: "🌌", name: "Legende der Meere" },
+    { xp: 10000,  ico: "✨", name: "Wassergott" },
+    { xp: 12000,  ico: "🌊", name: "Tsunami-Bändiger" },
+    { xp: 14500,  ico: "🌪️", name: "Sturmherr" },
+    { xp: 17500,  ico: "❄️", name: "Eismeer-Zar" },
+    { xp: 21000,  ico: "🔥", name: "Lavasee-Fürst" },
+    { xp: 25000,  ico: "💧", name: "Quell der Urzeit" },
+    { xp: 30000,  ico: "🐋", name: "Urwal-Titan" },
+    { xp: 36000,  ico: "🦕", name: "Seemonster" },
+    { xp: 43000,  ico: "🐉", name: "Tiefsee-Drache" },
+    { xp: 51000,  ico: "🧊", name: "Gletscher-Koloss" },
+    { xp: 60000,  ico: "🌌", name: "Sternenmeer-Wächter" },
+    { xp: 71000,  ico: "☄️", name: "Kometen-Korsar" },
+    { xp: 84000,  ico: "🪐", name: "Planetenozean-Herr" },
+    { xp: 99000,  ico: "🌠", name: "Galaxienflut-Meister" },
+    { xp: 116000, ico: "⚡", name: "Donnergott der See" },
+    { xp: 135000, ico: "🔱", name: "Großer Poseidon" },
+    { xp: 157000, ico: "👁️", name: "Auge des Abgrunds" },
+    { xp: 182000, ico: "🐙", name: "Kosmischer Kraken" },
+    { xp: 211000, ico: "🌀", name: "Unendlichkeitsstrudel" },
+    { xp: 245000, ico: "💎", name: "Diamantozean-Imperator" },
+    { xp: 285000, ico: "🌊", name: "Allmeer-Schöpfer" },
+  ];
+  const XP_PER_LEVEL = 10;
+  const rankBar   = $("#rankBar");
+  const rankIcon  = $("#rankIcon");
+  const rankName  = $("#rankName");
+  const rankXp    = $("#rankXp");
+  const rankFill  = $("#rankFill");
+  const rankModal = $("#rankModal");
+  const rankList  = $("#rankList");
+  const rankMsg   = $("#rankMsg");
+
+  function currentRankIndex() {
+    let idx = 0;
+    for (let i = 0; i < RANKS.length; i++) if (state.xp >= RANKS[i].xp) idx = i;
+    return idx;
+  }
+  function updateRank() {
+    const i = currentRankIndex();
+    const r = RANKS[i], next = RANKS[i + 1];
+    rankIcon.textContent = r.ico;
+    rankName.textContent = r.name;
+    rankXp.textContent = state.xp + " XP";
+    rankFill.style.width = (next ? (state.xp - r.xp) / (next.xp - r.xp) * 100 : 100) + "%";
+  }
+  function renderRank() {
+    const ci = currentRankIndex();
+    const next = RANKS[ci + 1];
+    rankMsg.textContent = next
+      ? "Du hast " + state.xp + " XP — noch " + (next.xp - state.xp) + " XP bis " + next.name + "!"
+      : "Du hast " + state.xp + " XP — höchster Rang erreicht! 👑";
+    rankList.innerHTML = "";
+    RANKS.forEach((r, i) => {
+      const item = document.createElement("div");
+      item.className = "shop-item";
+
+      const sw = document.createElement("div");
+      sw.className = "shop-swatch";
+      sw.style.background = "linear-gradient(180deg, #48cae4, #1e6091)";
+      sw.textContent = r.ico;
+
+      const info = document.createElement("div");
+      info.className = "shop-info";
+      info.innerHTML = '<div class="shop-name">' + r.name + '</div>' +
+        '<div class="shop-price" style="color:#cfe8ef">ab ' + r.xp + ' XP</div>';
+
+      const tag = document.createElement("div");
+      tag.className = "shop-buy";
+      if (i === ci) { tag.textContent = "Du ✓"; tag.classList.add("active"); }
+      else if (state.xp >= r.xp) { tag.textContent = "Erreicht"; tag.classList.add("owned"); }
+      else { tag.textContent = "🔒 " + r.xp; tag.classList.add("locked"); }
+
+      item.appendChild(sw); item.appendChild(info); item.appendChild(tag);
+      rankList.appendChild(item);
+    });
+  }
+
+  rankBar.addEventListener("click", () => { renderRank(); rankModal.classList.add("open"); });
+  $("#closeRank").addEventListener("click", () => rankModal.classList.remove("open"));
+  rankModal.addEventListener("click", e => { if (e.target === rankModal) rankModal.classList.remove("open"); });
+
+  // ---------- Gem-Shop (Münzen → Gems) ----------
+  const GEM_PACKS = [
+    { gems: 10,   cost: 100 },
+    { gems: 50,   cost: 450 },
+    { gems: 120,  cost: 1000 },
+    { gems: 300,  cost: 2200 },
+    { gems: 700,  cost: 4500 },
+    { gems: 1500, cost: 9000 },
+    { gems: 4000, cost: 22000 },
+  ];
+  const XP_PACKS = [
+    { xp: 50,   cost: 10 },
+    { xp: 150,  cost: 25 },
+    { xp: 400,  cost: 60 },
+    { xp: 1000, cost: 140 },
+    { xp: 2500, cost: 320 },
+    { xp: 6000, cost: 700 },
+  ];
+  const gemLimit = () => state.settings.gemLimit;  // Tageslimit aus Einstellungen
+  const xpLimit  = () => state.settings.xpLimit;
+  const LIMIT_COST = 25000;            // Münzen, um das Limit aufzuheben
+  const LIMIT_MS   = 10 * 60 * 1000;   // 10 Minuten
+
+  function limitMsLeft() { return Math.max(0, (state.limitUntil || 0) - Date.now()); }
+  function limitActive() { return limitMsLeft() > 0; }
+  function fmtTime(ms) {
+    const s = Math.ceil(ms / 1000), m = Math.floor(s / 60), ss = s % 60;
+    return m + ":" + (ss < 10 ? "0" : "") + ss;
+  }
+
+  // Tageszähler bei neuem Tag zurücksetzen
+  function ensureDay() {
+    const t = todayStr();
+    if (state.gemDay !== t) {
+      state.gemDay = t;
+      state.gemsToday = 0;
+      state.xpToday = 0;
+      save();
+    }
+  }
+  const gemShopBtn = $("#gemShopBtn");
+  const gemModal   = $("#gemModal");
+  const gemList    = $("#gemList");
+  const gemMsg     = $("#gemMsg");
+  const gemCount   = $("#gemCount");
+
+  function updateGems() { gemCount.textContent = formatCoins(state.gems); }
+
+  function gemHeading(txt) {
+    const h = document.createElement("div");
+    h.className = "shop-section";
+    h.textContent = txt;
+    gemList.appendChild(h);
+  }
+  function gemRow(ico, swBg, name, priceHtml, canAfford, lockLabel, onBuy) {
+    const item = document.createElement("div");
+    item.className = "shop-item";
+
+    const sw = document.createElement("div");
+    sw.className = "shop-swatch";
+    sw.style.background = swBg;
+    sw.textContent = ico;
+
+    const info = document.createElement("div");
+    info.className = "shop-info";
+    info.innerHTML = '<div class="shop-name">' + name + '</div><div class="shop-price">' + priceHtml + '</div>';
+
+    const btn = document.createElement("button");
+    btn.className = "shop-buy";
+    if (canAfford) btn.textContent = "Kaufen";
+    else { btn.textContent = lockLabel; btn.classList.add("locked"); }
+    btn.addEventListener("click", onBuy);
+
+    item.appendChild(sw); item.appendChild(info); item.appendChild(btn);
+    gemList.appendChild(item);
+  }
+
+  function renderGemShop() {
+    ensureDay();
+    gemList.innerHTML = "";
+    const boost = limitActive();
+
+    // Booster: Tageslimit aufheben
+    gemHeading("⏳ Tageslimit aufheben");
+    gemRow(
+      "⏳", "linear-gradient(180deg, #ffd6a5, #f5a300)",
+      "Limit aus (10 Min)",
+      boost ? ("Aktiv – noch " + fmtTime(limitMsLeft())) : (LIMIT_COST + " 🪙"),
+      !boost && state.coins >= LIMIT_COST,
+      boost ? ("⏳ " + fmtTime(limitMsLeft())) : (LIMIT_COST + " 🪙"),
+      () => {
+        if (limitActive()) return;
+        if (state.coins < LIMIT_COST) { gemMsg.textContent = "🙁 Nicht genug Münzen (" + LIMIT_COST + " 🪙)."; return; }
+        state.coins -= LIMIT_COST;
+        state.limitUntil = Date.now() + LIMIT_MS;
+        save(); updateCoins(); renderGemShop();
+        gemMsg.textContent = "⏳ Tageslimit für 10 Minuten aufgehoben!";
+      }
+    );
+
+    const gemsLeft = gemLimit() - state.gemsToday;
+    const xpLeft = xpLimit() - state.xpToday;
+
+    gemHeading(boost
+      ? "🪙 → 💎  Gems kaufen  (Limit aufgehoben ⏳ " + fmtTime(limitMsLeft()) + ")"
+      : "🪙 → 💎  Gems kaufen  (heute noch " + gemsLeft + "/" + gemLimit() + " 💎)");
+    GEM_PACKS.forEach(p => {
+      const overLimit = !boost && state.gemsToday + p.gems > gemLimit();
+      const canBuy = state.coins >= p.cost && !overLimit;
+      gemRow(
+        "💎", "linear-gradient(180deg, #caf0f8, #00b4d8)",
+        p.gems + " 💎", p.cost + " 🪙",
+        canBuy, overLimit ? "🚫 Limit" : (p.cost + " 🪙"),
+        () => {
+          ensureDay();
+          if (!limitActive() && state.gemsToday + p.gems > gemLimit()) { gemMsg.textContent = "🚫 Tageslimit erreicht: max. " + gemLimit() + " 💎 pro Tag."; renderGemShop(); return; }
+          if (state.coins < p.cost) { gemMsg.textContent = "🙁 Nicht genug Münzen für " + p.gems + " 💎 (" + p.cost + " 🪙)."; return; }
+          state.coins -= p.cost;
+          state.gems += p.gems;
+          if (!limitActive()) state.gemsToday += p.gems;
+          save(); updateCoins(); updateGems(); renderGemShop();
+          gemMsg.textContent = "🎉 " + p.gems + " 💎 gekauft!";
+        }
+      );
+    });
+
+    gemHeading(boost
+      ? "💎 → ⭐  XP kaufen  (Limit aufgehoben ⏳ " + fmtTime(limitMsLeft()) + ")"
+      : "💎 → ⭐  XP kaufen  (heute noch " + xpLeft + "/" + xpLimit() + " XP)");
+    XP_PACKS.forEach(p => {
+      const overLimit = !boost && state.xpToday + p.xp > xpLimit();
+      const canBuy = state.gems >= p.cost && !overLimit;
+      gemRow(
+        "⭐", "linear-gradient(180deg, #fff3b0, #f5a300)",
+        p.xp + " XP", p.cost + " 💎",
+        canBuy, overLimit ? "🚫 Limit" : (p.cost + " 💎"),
+        () => {
+          ensureDay();
+          if (!limitActive() && state.xpToday + p.xp > xpLimit()) { gemMsg.textContent = "🚫 Tageslimit erreicht: max. " + xpLimit() + " XP pro Tag."; renderGemShop(); return; }
+          if (state.gems < p.cost) { gemMsg.textContent = "🙁 Nicht genug Gems für " + p.xp + " XP (" + p.cost + " 💎)."; return; }
+          state.gems -= p.cost;
+          state.xp += p.xp;
+          if (!limitActive()) state.xpToday += p.xp;
+          save(); updateGems(); updateRank(); renderGemShop();
+          gemMsg.textContent = "🎉 " + p.xp + " XP gekauft!";
+        }
+      );
+    });
+  }
+
+  let gemTick = null, lastBoost = false;
+  function closeGemShop() {
+    gemModal.classList.remove("open");
+    clearInterval(gemTick); gemTick = null;
+  }
+  function openGemShop() {
+    gemMsg.textContent = "Tausche deine Münzen 🪙 in Gems 💎!";
+    lastBoost = limitActive();
+    renderGemShop();
+    gemModal.classList.add("open");
+    clearInterval(gemTick);
+    gemTick = setInterval(() => {
+      if (!gemModal.classList.contains("open")) { clearInterval(gemTick); gemTick = null; return; }
+      const b = limitActive();
+      if (b || b !== lastBoost) renderGemShop();  // Countdown live + beim Ablauf neu sperren
+      lastBoost = b;
+    }, 1000);
+  }
+
+  gemShopBtn.addEventListener("click", openGemShop);
+  $("#closeGem").addEventListener("click", closeGemShop);
+  gemModal.addEventListener("click", e => { if (e.target === gemModal) closeGemShop(); });
+
+  // ---------- Münzen-Shop (Gems → Münzen) ----------
+  const COIN_PACKS = [
+    { coins: 60,   cost: 10 },
+    { coins: 350,  cost: 50 },
+    { coins: 900,  cost: 120 },
+    { coins: 2400, cost: 300 },
+  ];
+  const coinShopBtn = $("#coinShopBtn");
+  const coinModal   = $("#coinModal");
+  const coinList    = $("#coinList");
+  const coinMsg     = $("#coinMsg");
+
+  function renderCoinShop() {
+    coinList.innerHTML = "";
+    COIN_PACKS.forEach(p => {
+      const item = document.createElement("div");
+      item.className = "shop-item";
+
+      const sw = document.createElement("div");
+      sw.className = "shop-swatch";
+      sw.style.background = "linear-gradient(180deg, #ffe066, #f5a300)";
+      sw.textContent = "🪙";
+
+      const info = document.createElement("div");
+      info.className = "shop-info";
+      info.innerHTML = '<div class="shop-name">' + p.coins + ' 🪙</div>' +
+        '<div class="shop-price">' + p.cost + ' 💎</div>';
+
+      const btn = document.createElement("button");
+      btn.className = "shop-buy";
+      if (state.gems >= p.cost) btn.textContent = "Kaufen";
+      else { btn.textContent = p.cost + " 💎"; btn.classList.add("locked"); }
+      btn.addEventListener("click", () => {
+        if (state.gems < p.cost) { coinMsg.textContent = "🙁 Nicht genug Gems für " + p.coins + " 🪙 (" + p.cost + " 💎)."; return; }
+        state.gems -= p.cost;
+        state.coins += p.coins;
+        save(); updateCoins(); updateGems(); renderCoinShop();
+        coinMsg.textContent = "🎉 " + p.coins + " 🪙 erhalten!";
+      });
+
+      item.appendChild(sw); item.appendChild(info); item.appendChild(btn);
+      coinList.appendChild(item);
+    });
+  }
+
+  function openCoinShop() {
+    coinMsg.textContent = "Tausche deine Gems 💎 in Münzen 🪙!";
+    renderCoinShop();
+    coinModal.classList.add("open");
+  }
+
+  coinShopBtn.addEventListener("click", openCoinShop);
+  $("#closeCoin").addEventListener("click", () => coinModal.classList.remove("open"));
+  coinModal.addEventListener("click", e => { if (e.target === coinModal) coinModal.classList.remove("open"); });
+
+  // ---------- Einstellungen ----------
+  const settingsBtn   = $("#settingsBtn");
+  const settingsModal = $("#settingsModal");
+  const settingsList  = $("#settingsList");
+
+  function applyShopVisibility() {
+    shopBtn.style.display = state.settings.shopOn ? "" : "none";
+    gemShopBtn.style.display = state.settings.gemShopOn ? "" : "none";
+  }
+
+  function renderSettings() {
+    settingsList.innerHTML = "";
+    const heading = txt => {
+      const h = document.createElement("div"); h.className = "shop-section"; h.textContent = txt;
+      settingsList.appendChild(h);
+    };
+    const toggle = (label, on, onClick) => {
+      const row = document.createElement("div"); row.className = "set-row";
+      const l = document.createElement("div"); l.className = "set-label"; l.textContent = label;
+      const b = document.createElement("button"); b.className = "set-toggle " + (on ? "on" : "off");
+      b.textContent = on ? "An" : "Aus";
+      b.addEventListener("click", () => { onClick(); save(); applyShopVisibility(); renderSettings(); });
+      row.appendChild(l); row.appendChild(b);
+      settingsList.appendChild(row);
+    };
+
+    heading("🛒 Shops an/aus");
+    toggle("🛒 Wasser-Shop", state.settings.shopOn, () => state.settings.shopOn = !state.settings.shopOn);
+    toggle("💎 Gem-Shop", state.settings.gemShopOn, () => state.settings.gemShopOn = !state.settings.gemShopOn);
+  }
+
+  settingsBtn.addEventListener("click", () => { renderSettings(); settingsModal.classList.add("open"); });
+  $("#closeSettings").addEventListener("click", () => settingsModal.classList.remove("open"));
+  settingsModal.addEventListener("click", e => { if (e.target === settingsModal) settingsModal.classList.remove("open"); });
+
+  // ---------- Init ----------
+  updateCoins();
+  updateGems();
+  updateWheelBtn();
+  updateRank();
+  updateMusicBtn();
+  applyShopVisibility();
+  applyTheme(state.activeTheme);
+  spawnBubbles();
+})();
+</script>
+</body>
+</html>
