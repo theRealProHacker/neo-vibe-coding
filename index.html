@@ -97,7 +97,7 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     margin-bottom: 14px;
   }
   .logo {
@@ -107,10 +107,18 @@
     text-shadow: 0 2px 8px rgba(0,0,0,.3);
     display: flex; align-items: center; gap: 6px;
     white-space: nowrap;
+    flex: none;
   }
-  .right { display: flex; align-items: center; gap: 8px; }
+  /* Narrow screens can't fit the wordmark, the three tools and both balance
+     pills at once (the coin pill was pushed off-screen). Show the 🌊 mark only;
+     the start screen carries the full title. */
+  @media (max-width: 519px) {
+    .logo .brand { display: none; }
+  }
+  .right { display: flex; align-items: center; gap: 8px; flex: none; }
   .iconbtn {
-    width: 42px; height: 42px;
+    width: 44px; height: 44px;
+    flex: none;
     border-radius: 50%;
     background: rgba(255,255,255,.18);
     border: 1px solid rgba(255,255,255,.35);
@@ -121,11 +129,13 @@
   }
   .iconbtn.off { opacity: .45; }
   .coins {
+    flex: none;
+    min-height: 44px; box-sizing: border-box;
     background: rgba(255,255,255,.18);
     backdrop-filter: blur(6px);
     border: 1px solid rgba(255,255,255,.35);
     border-radius: 999px;
-    padding: 8px 16px;
+    padding: 8px 14px;
     font-weight: 800;
     font-size: 18px;
     color: var(--gold);
@@ -527,6 +537,7 @@
   /* ---------- XP-Leiste / Rang ---------- */
   #rankBar {
     width: 100%;
+    min-height: 44px; box-sizing: border-box;
     margin-bottom: 12px;
     background: rgba(255,255,255,.16);
     border: 1px solid rgba(255,255,255,.3);
@@ -626,7 +637,7 @@
       <button class="iconbtn" id="gamesBtn" title="Andere Spiele">🎮</button>
       <button class="iconbtn" id="settingsBtn" title="Einstellungen">⚙️</button>
       <button class="iconbtn" id="musicBtn" title="Musik an/aus">🎵</button>
-      <div class="logo">🌊 Maths River</div>
+      <div class="logo">🌊 <span class="brand">Maths River</span></div>
       <div class="right">
         <button class="coins gems" id="gemShopBtn" title="Gem-Shop – mit Münzen Gems kaufen">💎 <span id="gemCount">0</span></button>
         <button class="coins" id="coinShopBtn" title="Münzen-Shop – Gems in Münzen tauschen">🪙 <span id="coinCount">0</span></button>
